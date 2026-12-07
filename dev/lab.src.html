@@ -1,0 +1,1189 @@
+<title>OJ 287 Binary Lab</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="theme-color" content="#04060b">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* VOICE everyday learning, a sibling of the Black Hole Lensing Lab (same palette, type and controls)
+   IDEA an observatory console: a live 3D model of the binary above a photometer's light curve
+   PICTURE the full-bleed 3D scene: the primary's disk, the precessing orbit, the impact bubbles
+   COLOUR void #04060b, ice blue for models and predictions, amber for observed flares, violet for claims
+   TYPE Chakra Petch display, IBM Plex Sans text, JetBrains Mono figures
+   LAYOUT laptop: scene full-bleed, right rail, light-curve dock along the bottom; phone: scene, dock, panel as a sheet */
+:root{color-scheme:dark;--void:#04060b;--panel:rgba(9,13,22,.9);--raise:rgba(255,255,255,.035);--line:rgba(150,190,230,.14);--line-strong:rgba(150,190,230,.28);--fg:#dce5ee;--muted:#8d9aab;--accent:#7cc6ea;--accent-ink:#04121b;--warm:#f1a75e;--violet:#b9a2ff;--f-display:"Chakra Petch","Rajdhani","Segoe UI",sans-serif;--f-body:"IBM Plex Sans","Segoe UI",system-ui,sans-serif;--f-mono:"JetBrains Mono",ui-monospace,Menlo,monospace;--rail:348px;--dock-h:168px}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%;overflow:hidden}
+body{margin:0;background:var(--void);color:var(--fg);font:14px/1.45 var(--f-body);-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+a{color:var(--accent)}
+canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+canvas#gl:active{cursor:grabbing}
+.topbar{position:fixed;top:0;left:0;right:0;z-index:30;padding:calc(10px + env(safe-area-inset-top,0px)) max(14px,env(safe-area-inset-right,0px)) 10px max(14px,env(safe-area-inset-left,0px));display:flex;align-items:center;gap:12px;pointer-events:none;background:linear-gradient(to bottom,rgba(4,6,11,.8),rgba(4,6,11,0))}
+.brand{display:flex;align-items:center;gap:10px;pointer-events:auto;flex:1}
+.mark{width:22px;height:22px;flex:none;border-radius:50%;background:radial-gradient(circle at 38% 50%,#000 0 30%,var(--warm) 34%,rgba(241,167,94,.15) 52%,transparent 60%),radial-gradient(circle at 80% 30%,#000 0 9%,#ffe2b8 12%,transparent 22%);box-shadow:0 0 12px rgba(241,167,94,.35)}
+.name{font-family:var(--f-display);font-weight:700;letter-spacing:.06em;text-transform:uppercase;font-size:13px;white-space:nowrap}
+.sub{font-family:var(--f-mono);font-size:10.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sub b{color:var(--warm);font-weight:500}
+.seg{pointer-events:auto;display:flex;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:3px;gap:3px;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.seg button{border:0;background:none;cursor:pointer;padding:7px 12px;border-radius:9px;font-family:var(--f-display);font-weight:600;letter-spacing:.03em;font-size:13px;color:var(--muted);white-space:nowrap}
+.seg button small{display:block;font-family:var(--f-mono);font-weight:400;font-size:9.5px;letter-spacing:0;opacity:.8}
+.seg button[aria-checked=true]{background:var(--accent);color:var(--accent-ink)}
+.tb-actions{display:flex;gap:8px;pointer-events:auto}
+.icon-btn{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--panel);border:1px solid var(--line);cursor:pointer;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.icon-btn svg{width:18px;height:18px;stroke:var(--fg);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.icon-btn[aria-pressed=true]{background:var(--accent);border-color:var(--accent)}
+.icon-btn[aria-pressed=true] svg{stroke:var(--accent-ink)}
+.hud{position:fixed;z-index:20;left:max(14px,env(safe-area-inset-left,0px));top:calc(66px + env(safe-area-inset-top,0px));width:min(330px,calc(100vw - 28px));pointer-events:none;display:grid;gap:8px}
+.hud-date{font-family:var(--f-display);font-weight:600;font-size:26px;letter-spacing:.02em;line-height:1;text-shadow:0 1px 8px #000}
+.hud-date small{display:block;font-family:var(--f-mono);font-weight:400;font-size:10.5px;color:var(--muted);letter-spacing:0;margin-top:5px}
+.hud-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.card{background:rgba(4,6,11,.62);border:1px solid var(--line);border-radius:10px;padding:7px 9px;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.card label{display:block;font-size:11px;color:var(--muted)}
+.card b{display:block;font-family:var(--f-mono);font-weight:500;font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.card small{display:block;font-family:var(--f-mono);font-size:10.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card.hot{border-color:rgba(241,167,94,.6)}
+.card.hot b{color:var(--warm)}
+.stats{position:fixed;z-index:20;right:calc(var(--rail) + 22px);top:calc(66px + env(safe-area-inset-top,0px));font-family:var(--f-mono);font-size:10.5px;color:var(--muted);background:rgba(4,6,11,.55);border:1px solid var(--line);border-radius:8px;padding:3px 8px;pointer-events:none;font-variant-numeric:tabular-nums}
+#labels{position:fixed;inset:0;pointer-events:none;z-index:10;overflow:hidden}
+.lbl{position:absolute;left:0;top:0;font-family:var(--f-mono);font-size:10.5px;white-space:nowrap;color:var(--fg);text-shadow:0 0 4px #000,0 0 8px #000;transform:translate(-50%,-140%);will-change:transform}
+.lbl.ring{color:var(--muted);transform:translate(-50%,-115%)}
+.lbl.sec{color:#ffe2b8}
+.lbl.earth{color:var(--accent)}
+.dock{position:fixed;z-index:25;left:0;right:var(--rail);bottom:0;padding:8px max(14px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(14px,env(safe-area-inset-left,0px));background:linear-gradient(to top,rgba(4,6,11,.92) 55%,rgba(4,6,11,0))}
+.transport{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.tbtn{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--panel);border:1px solid var(--line);cursor:pointer;flex:none}
+.tbtn svg{width:16px;height:16px;fill:var(--fg)}
+.tbtn.play{width:48px;background:var(--accent);border-color:var(--accent)}
+.tbtn.play svg{fill:var(--accent-ink)}
+.speed{display:flex;align-items:center;gap:8px;flex:1;min-width:150px}
+.speed label{font-size:11px;color:var(--muted);white-space:nowrap}
+.speed output{font-family:var(--f-mono);font-size:11.5px;min-width:74px;text-align:right;font-variant-numeric:tabular-nums}
+input[type=range]{-webkit-appearance:none;appearance:none;flex:1;height:28px;background:none;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:var(--line-strong)}
+input[type=range]::-moz-range-track{height:4px;border-radius:2px;background:var(--line-strong)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:var(--accent);margin-top:-7px;border:2px solid var(--void)}
+input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--accent);border:2px solid var(--void)}
+.winsel{display:flex;gap:3px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:3px}
+.winsel button{border:0;background:none;cursor:pointer;font-family:var(--f-mono);font-size:11px;color:var(--muted);padding:5px 8px;border-radius:7px}
+.winsel button[aria-pressed=true]{background:var(--raise);color:var(--fg);box-shadow:inset 0 0 0 1px var(--line-strong)}
+.strip{position:relative;height:104px;border:1px solid var(--line);border-radius:12px;background:rgba(4,6,11,.75);overflow:hidden}
+#lc{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:ew-resize}
+.lc-key{display:flex;gap:10px;font-family:var(--f-mono);font-size:10px;color:var(--muted);white-space:nowrap}
+.lc-key i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+.tip{position:fixed;z-index:40;max-width:280px;background:rgba(9,13,22,.96);border:1px solid var(--line-strong);border-radius:10px;padding:8px 10px;font-size:12px;line-height:1.4;pointer-events:none}
+.tip b{font-family:var(--f-mono);font-weight:500;color:var(--fg)}
+.panel{position:fixed;z-index:28;right:0;top:0;bottom:0;width:var(--rail);padding:calc(64px + env(safe-area-inset-top,0px)) 0 0;background:var(--panel);border-left:1px solid var(--line);display:flex;flex-direction:column;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.tabs{display:flex;gap:2px;padding:0 12px;border-bottom:1px solid var(--line)}
+.tabs button{flex:1;border:0;background:none;cursor:pointer;padding:10px 4px;font-family:var(--f-display);font-weight:600;font-size:12.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);border-bottom:2px solid transparent}
+.tabs button[aria-selected=true]{color:var(--fg);border-bottom-color:var(--accent)}
+.pane{flex:1;overflow-y:auto;padding:14px 16px calc(24px + env(safe-area-inset-bottom,0px));-webkit-user-select:text;user-select:text}
+.pane h3{font-family:var(--f-display);font-weight:600;font-size:13px;letter-spacing:.05em;text-transform:uppercase;margin:18px 0 8px;color:var(--fg)}
+.pane h3:first-child{margin-top:2px}
+.pane p{margin:0 0 10px;color:#c3cfdb}
+.pane p.note{font-size:12px;color:var(--muted)}
+.mcard{border:1px solid var(--line-strong);border-radius:12px;padding:12px;background:var(--raise)}
+.mcard h4{margin:0 0 6px;font-family:var(--f-display);font-weight:600;font-size:15px;letter-spacing:.02em}
+.mcard p{font-size:13px;margin:0 0 8px}
+.mcard p:last-child{margin:0}
+.fit{display:flex;gap:10px;align-items:center;margin-top:10px;padding:8px 10px;border-radius:10px;background:rgba(124,198,234,.08);border:1px solid rgba(124,198,234,.25)}
+.fit.bad{background:rgba(241,167,94,.08);border-color:rgba(241,167,94,.35)}
+.fit b{flex:none;font-family:var(--f-mono);font-weight:500;font-size:18px;white-space:nowrap}
+.fit span{font-size:12px;color:#c3cfdb}
+table.cmp{width:100%;border-collapse:collapse;font-size:12.5px}
+table.cmp th,table.cmp td{padding:5px 4px;border-bottom:1px solid var(--line);text-align:right;vertical-align:top}
+table.cmp th:first-child,table.cmp td:first-child{text-align:left;color:var(--muted);font-weight:400}
+table.cmp td{font-family:var(--f-mono);font-size:11.5px;font-variant-numeric:tabular-nums}
+table.cmp thead th{font-family:var(--f-display);font-weight:600;font-size:12px;color:var(--muted)}
+table.cmp .on{color:var(--fg);background:rgba(124,198,234,.07)}
+table.cmp thead .on{color:var(--accent)}
+.btn-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.vbtn{border:1px solid var(--line);background:var(--raise);border-radius:10px;padding:9px 10px;cursor:pointer;text-align:left;font-size:13px}
+.vbtn small{display:block;color:var(--muted);font-size:11px}
+.vbtn[aria-pressed=true]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--line)}
+.row label{font-size:13px}
+.row label small{display:block;font-size:11px;color:var(--muted)}
+.sw{position:relative;width:38px;height:22px;flex:none;border-radius:11px;background:var(--line-strong);border:0;cursor:pointer;transition:background .2s}
+.sw::after{content:"";position:absolute;left:3px;top:3px;width:16px;height:16px;border-radius:50%;background:var(--fg);transition:transform .2s}
+.sw[aria-checked=true]{background:var(--accent)}
+.sw[aria-checked=true]::after{transform:translateX(16px);background:var(--accent-ink)}
+.minis{display:flex;gap:3px;background:var(--void);border:1px solid var(--line);border-radius:9px;padding:2px}
+.minis button{border:0;background:none;cursor:pointer;font-size:12px;color:var(--muted);padding:5px 8px;border-radius:7px;white-space:nowrap}
+.minis button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink)}
+.clocks{display:grid;gap:8px}
+.clock{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:4px 10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--raise)}
+.clock b{font-family:var(--f-mono);font-weight:500;font-size:22px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.clock span{font-size:13px}
+.clock small{grid-column:1/-1;font-size:11.5px;color:var(--muted)}
+.clock.rider{border-color:rgba(255,226,184,.35)}
+.clock.rider b{color:#ffe2b8}
+.rate{margin-top:8px;font-family:var(--f-mono);font-size:12px;color:var(--muted)}
+.rate b{color:var(--fg);font-weight:500}
+.bar{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;background:#ffe2b8;width:0}
+.plain{border:1px solid var(--line-strong);background:none;border-radius:10px;padding:8px 12px;cursor:pointer;font-size:13px;margin-top:10px}
+ul.rv{margin:0 0 10px;padding-left:18px;color:#c3cfdb}
+ul.rv li{margin-bottom:5px;font-size:13px}
+.src a{display:block;font-size:12.5px;margin-bottom:5px;overflow-wrap:anywhere}
+.boot{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:var(--void);transition:opacity .7s}
+.boot.done{opacity:0;pointer-events:none}
+.boot-in{display:flex;flex-direction:column;align-items:center;gap:18px;padding:24px;text-align:center}
+.boot-ring{width:74px;height:74px;border-radius:50%;background:radial-gradient(circle at 50% 50%,#000 0 40%,transparent 41%),conic-gradient(from 0deg,rgba(241,167,94,.05),rgba(241,167,94,.9),rgba(255,236,200,1),rgba(241,167,94,.05));box-shadow:0 0 28px rgba(241,167,94,.35);animation:spin 2.4s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.boot-name{font-family:var(--f-display);font-weight:700;letter-spacing:.08em;text-transform:uppercase;font-size:14px}
+.boot-msg{font-family:var(--f-mono);font-size:11.5px;color:var(--muted);min-height:1.4em;max-width:320px}
+.sheet-close{display:none}
+@media (prefers-reduced-motion:reduce){.boot-ring{animation:none}}
+@media (max-width:899px){
+  :root{--rail:0px}
+  .topbar{flex-wrap:wrap;row-gap:8px}
+  .seg{order:3;width:100%}
+  .seg button{flex:1;padding:6px 8px}
+  .hud{top:calc(116px + env(safe-area-inset-top,0px));width:min(300px,calc(100vw - 28px))}
+  .hud-date{font-size:21px}
+  .card{padding:5px 7px}
+  .card b{font-size:12.5px}
+  .card small{display:none}
+  .stats{right:14px;top:calc(116px + env(safe-area-inset-top,0px))}
+  .strip{height:88px}
+  .speed{min-width:120px}
+  .speed label{display:none}
+  .lc-key{display:none}
+  .panel{top:auto;left:0;width:auto;height:min(64vh,560px);padding-top:0;border-left:0;border-top:1px solid var(--line-strong);border-radius:16px 16px 0 0;transform:translateY(105%);transition:transform .28s ease;z-index:45}
+  .panel.open{transform:none}
+  .sheet-close{display:grid;position:absolute;right:10px;top:6px;width:34px;height:34px;border:0;background:none;cursor:pointer;place-items:center}
+  .sheet-close svg{width:16px;height:16px;stroke:var(--fg);stroke-width:2;fill:none}
+  .tabs{padding-right:48px}
+}
+@media (min-width:900px){#btnPanel{display:none}}
+</style>
+
+<div class="boot" id="boot"><div class="boot-in"><div class="boot-ring"></div><div class="boot-name">OJ 287 binary lab</div><div class="boot-msg" id="bootMsg">Loading the 3D engine…</div></div></div>
+
+<canvas id="gl" aria-label="3D view of the OJ 287 black hole binary"></canvas>
+<div id="labels"></div>
+
+<header class="topbar">
+  <div class="brand"><span class="mark" aria-hidden="true"></span><div><div class="name">OJ 287 · Binary lab</div><div class="sub" id="sub">Two black holes, one disk · light left <b>3.6 billion years ago</b></div></div></div>
+  <div class="seg" role="radiogroup" aria-label="Mass of the primary black hole">
+    <button role="radio" aria-checked="true" data-model="A">18 billion Suns<small>Valtonen · Dey et al.</small></button>
+    <button role="radio" aria-checked="false" data-model="B">~100 million Suns<small>Komossa et al.</small></button>
+  </div>
+  <div class="tb-actions"><button class="icon-btn" id="btnPanel" aria-label="Open controls" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button></div>
+</header>
+
+<div class="hud" aria-live="off">
+  <div class="hud-date"><span id="hDate">—</span><small id="hDateSub">Earth calendar · when the light reaches us</small></div>
+  <div class="hud-grid">
+    <div class="card"><label>Separation</label><b id="hSep">—</b><small id="hSepSub">—</small></div>
+    <div class="card"><label>Secondary's speed</label><b id="hSpd">—</b><small id="hSpdSub">—</small></div>
+    <div class="card" id="cNext"><label>Next disk crossing</label><b id="hNext">—</b><small id="hNextSub">—</small></div>
+    <div class="card" id="cFlare"><label>Next flare on Earth</label><b id="hFlare">—</b><small id="hFlareSub">—</small></div>
+  </div>
+</div>
+<div class="stats" id="stats">—</div>
+
+<section class="dock" aria-label="Time and light curve">
+  <div class="transport">
+    <button class="tbtn" id="bPrev" aria-label="Previous disk crossing"><svg viewBox="0 0 16 16"><path d="M3 2h2v12H3zM14 2v12L6 8z"/></svg></button>
+    <button class="tbtn play" id="bPlay" aria-label="Pause"><svg viewBox="0 0 16 16" id="playIcon"><path d="M4 2h3v12H4zM9 2h3v12H9z"/></svg></button>
+    <button class="tbtn" id="bNext" aria-label="Next disk crossing"><svg viewBox="0 0 16 16"><path d="M11 2h2v12h-2zM2 2v12l8-6z"/></svg></button>
+    <div class="speed"><label for="speed">Speed</label><input type="range" id="speed" min="0" max="1000" step="1" value="560"><output id="speedOut">—</output></div>
+    <div class="winsel" role="group" aria-label="Light curve span"><button data-win="25" aria-pressed="false">25 yr</button><button data-win="60" aria-pressed="true">60 yr</button><button data-win="180" aria-pressed="false">180 yr</button></div>
+    <div class="lc-key"><span><i style="background:var(--warm)"></i>observed</span><span><i style="background:var(--accent)"></i>model</span><span><i style="background:var(--violet)"></i>claims</span></div>
+  </div>
+  <div class="strip"><canvas id="lc" aria-label="Light curve: observed outbursts and the selected model's predicted flares. Drag to move through time."></canvas></div>
+</section>
+<div class="tip" id="tip" hidden></div>
+
+<aside class="panel" id="panel" aria-label="Controls">
+  <button class="sheet-close" id="sheetClose" aria-label="Close controls"><svg viewBox="0 0 16 16"><path d="M3 3l10 10M13 3L3 13"/></svg></button>
+  <div class="tabs" role="tablist">
+    <button role="tab" aria-selected="true" data-tab="model">Model</button>
+    <button role="tab" aria-selected="false" data-tab="view">View</button>
+    <button role="tab" aria-selected="false" data-tab="clocks">Clocks</button>
+    <button role="tab" aria-selected="false" data-tab="about">About</button>
+  </div>
+
+  <div class="pane" data-pane="model">
+    <div class="mcard" id="mCard"></div>
+    <div class="fit" id="mFit"></div>
+    <h3>Both models side by side</h3>
+    <table class="cmp" id="cmp"></table>
+    <p class="note" style="margin-top:10px">Both share the observed 12.06-year cycle. Everything else follows from the mass: a lighter pair needs a smaller, slower orbit to keep the same period, and barely precesses.</p>
+  </div>
+
+  <div class="pane" data-pane="view" hidden>
+    <h3>Camera</h3>
+    <div class="btn-grid" id="views">
+      <button class="vbtn" data-view="overview">Overview<small>whole orbit</small></button>
+      <button class="vbtn" data-view="edge">Edge-on<small>the disk as a line</small></button>
+      <button class="vbtn" data-view="earth">Down the jet<small>roughly Earth's view</small></button>
+      <button class="vbtn" data-view="follow">Ride along<small>follow the secondary</small></button>
+      <button class="vbtn" data-view="primary">The primary<small>with size rings</small></button>
+      <button class="vbtn" data-view="impact">Next impact<small>watch it punch through</small></button>
+    </div>
+    <h3>Show</h3>
+    <div class="row"><label>Orbit trail<small>the last several orbits: precession draws a rosette</small></label><button class="sw" role="switch" data-k="trail" aria-checked="true" aria-label="Orbit trail"></button></div>
+    <div class="row"><label>Current ellipse and crossing points</label><button class="sw" role="switch" data-k="ellipse" aria-checked="true" aria-label="Current ellipse"></button></div>
+    <div class="row"><label>Jet<small>points almost straight at Earth: a blazar</small></label><button class="sw" role="switch" data-k="jet" aria-checked="true" aria-label="Jet"></button></div>
+    <div class="row"><label>Size rings<small>Sgr A*, M87*, TON 618, Pluto's orbit</small></label><button class="sw" role="switch" data-k="rings" aria-checked="false" aria-label="Size rings"></button></div>
+    <div class="row"><label>Stars</label><button class="sw" role="switch" data-k="stars" aria-checked="true" aria-label="Stars"></button></div>
+    <div class="row"><label>Labels</label><button class="sw" role="switch" data-k="labels" aria-checked="true" aria-label="Labels"></button></div>
+    <div class="row"><label>Slow down at impacts<small>so you can see the punch-through</small></label><button class="sw" role="switch" data-k="slowmo" aria-checked="true" aria-label="Slow down at impacts"></button></div>
+    <h3>Disk</h3>
+    <div class="row"><label>Colour</label><div class="minis" data-k="palette"><button data-v="true" aria-pressed="true">True temperature</button><button data-v="lab" aria-pressed="false">Lab warm</button></div></div>
+    <div class="row"><label>Brightness<small>Real: glow ∝ T⁴. Boosted shows the faint outer disk</small></label><div class="minis" data-k="boost"><button data-v="real" aria-pressed="true">Real</button><button data-v="boost" aria-pressed="false">Boosted</button></div></div>
+    <div class="row"><label>Auto exposure<small>adapts to the gas where you're looking, like an eye: the outer disk is dim, since glow falls as T⁴</small></label><button class="sw" role="switch" data-k="autoExpo" aria-checked="true" aria-label="Auto exposure"></button></div>
+    <div class="row"><label for="expo">Exposure</label><input type="range" id="expo" min="0" max="1000" value="500" style="max-width:150px"></div>
+    <h3>Quality</h3>
+    <div class="row"><label>Rendering<small>High is the full version; pull back only if it stutters</small></label><div class="minis" data-k="quality"><button data-v="high" aria-pressed="true">High</button><button data-v="medium" aria-pressed="false">Medium</button><button data-v="low" aria-pressed="false">Low</button></div></div>
+    <p class="note" style="margin-top:10px">Keys: Space pause · ← → previous/next crossing · M switch model · 1–6 camera views.</p>
+  </div>
+
+  <div class="pane" data-pane="clocks" hidden>
+    <h3>Three clocks, one orbit</h3>
+    <div class="clocks">
+      <div class="clock"><span>Earth</span><b id="kE">0.00 yr</b><small>The calendar the light curve uses.</small></div>
+      <div class="clock"><span>Host galaxy</span><b id="kH">0.00 yr</b><small>Earth time ÷ 1.306: the universe stretched the light by 30.6% on its way here (redshift 0.306).</small></div>
+      <div class="clock rider"><span>Rider on the secondary</span><b id="kR">0.00 yr</b><small>Slowed by speed and by the primary's gravity, most of all at closest approach.</small></div>
+    </div>
+    <div class="rate" id="kRate">—</div>
+    <div class="bar"><i id="kBar"></i></div>
+    <p class="note" id="kOrbit" style="margin-top:12px">—</p>
+    <button class="plain" id="kReset">Restart the clocks</button>
+    <p class="note" style="margin-top:12px">The rider's rate uses √(1 − 2GM/rc² − v²/c²) at each point of the orbit. Jumping through time runs all three clocks across the jump.</p>
+  </div>
+
+  <div class="pane" data-pane="about" hidden>
+    <h3>What you're looking at</h3>
+    <p>OJ 287 is a blazar in Cancer whose brightness has flared in pairs roughly every 12 years, back to photographic plates from the 1880s. The leading explanation: a smaller black hole on a tilted, eccentric orbit punches through the bigger one's accretion disk twice per orbit. Each impact tears out two bubbles of hot gas, one on each side of the disk, that expand and turn see-through, and that's the flare. Because the orbit's long axis turns a little every lap, the pairs of flares drift apart and together over the decades.</p>
+    <h3>Real</h3>
+    <ul class="rv">
+      <li>Masses, spin, redshift and the outburst dates (Dey et al. 2018; Laine et al. 2020; Komossa et al. 2023).</li>
+      <li>18-billion model: every predicted flare is the paper's own (1886–2056). The 3D orbit is fitted to the paper's impact times and distances: within 9 days rms, 4% in distance.</li>
+      <li>Disk temperatures from thin-disk theory with each camp's accretion rate (0.08 and 0.13 Eddington); colour is the blackbody colour; glow ∝ T⁴; Doppler beaming and gravitational redshift of the orbiting gas.</li>
+      <li>Speeds, separations and the rider's clock from the orbit; the 1.306 stretch from the redshift.</li>
+    </ul>
+    <h3>Simplified or illustrative</h3>
+    <ul class="rv">
+      <li>The orbit is a precessing ellipse, not the paper's full relativistic orbit. Light travel across the orbit (up to ~100 light-days) is ignored.</li>
+      <li>The tilt of the orbit to the disk (70° here), the jet's exact direction, and the bubble sizes are illustrative. The disk is drawn infinitely thin, and the Blender texture's filaments are a look, not data.</li>
+      <li>No light bending in this view; the lensed flyby is planned as its own step.</li>
+      <li>Flare shapes on the strip are schematic (same height for all). Beyond 2056 and before 1886, flare times use a delay law fitted to the paper's table.</li>
+      <li>100-million mode: the low-mass camp published no orbit. The lab keeps the 12.06-year period, eccentricity and the 1 : 122 mass ratio, and asks what the impact picture would predict. Its authors favour other explanations (jet changes, disk changes).</li>
+    </ul>
+    <h3>The 2022 dispute</h3>
+    <p>The 18-billion model put the 2022 impact flare at 2022.548 (late July), inside the yearly gap when OJ 287 is too close to the Sun to observe. An October 2022 date from an early draft was tested by Komossa et al. (2023) and nothing appeared; they also found the disk far too faint for the big mass. Valtonen (2024) replied that the flare was never expected to be visible, and a 2026 study reads the October 2022 activity as a tidal flare that fits the big mass. Unsettled.</p>
+    <h3>Sources</h3>
+    <div class="src">
+      <a href="https://arxiv.org/abs/1808.09309">Dey et al. 2018: improved orbit, Tables 1–3</a>
+      <a href="https://arxiv.org/abs/2004.13392">Laine et al. 2020: 2019 flare within 4 hours of prediction</a>
+      <a href="https://arxiv.org/abs/1907.11011">Valtonen et al. 2019: disk accretion rate 0.08</a>
+      <a href="https://arxiv.org/abs/2302.11646">Komossa et al. 2023: absence of the October 2022 outburst</a>
+      <a href="https://arxiv.org/abs/2411.00908">Valtonen 2024: "No missing flare in OJ 287"</a>
+      <a href="https://arxiv.org/abs/2405.08627">Valtonen et al. 2024: 12-hour flare, Nov 12 2021 (secondary's jet?)</a>
+    </div>
+    <h3>Coming next</h3>
+    <p class="note">Impact close-up (the bubbles turning transparent as the flare rises), then a lensed cinematic flyby handed to the lensing renderer.</p>
+  </div>
+</aside>
+
+<script>var DISK_TEX = "__DISK_TEX__";</script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/shaders/CopyShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/EffectComposer.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/ShaderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/RenderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/lines/LineSegmentsGeometry.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/lines/LineGeometry.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/lines/LineMaterial.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/lines/LineSegments2.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/lines/Line2.js"></script>
+<script>
+{
+"use strict";
+const $ = id => document.getElementById(id);
+const bootMsg = m => { $("bootMsg").textContent = m; };
+if (typeof THREE === "undefined" || !THREE.EffectComposer || !THREE.Line2) {
+  bootMsg("Couldn't load the 3D engine (Three.js comes from cdn.jsdelivr.net). Check the connection and reload.");
+  throw new Error("three.js missing");
+}
+const PI = Math.PI, TAU = 2 * Math.PI;
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const lerp = (a, b, k) => a + (b - a) * k;
+const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+
+// ================================================================ physics data
+const ONE_Z = 1.306;                  // 1 + z, z = 0.306
+const AU_MSUN = 9.8705e-9;            // GM/c^2 of one Sun, in AU
+const LD = 173.145;                   // AU per light-day
+const T0 = 2000;
+const INC = 70 * PI / 180;            // tilt of the orbit to the disk (illustrative)
+const UX = new THREE.Vector3(1, 0, 0), VX = new THREE.Vector3(0, Math.sin(INC), -Math.cos(INC));
+
+// Dey et al. 2018, Table 3: outburst start (Julian yr), delay, advance (yr), impact distance (AU)
+const TABLE3 = [[1886.623,.018,0,3837],[1896.668,1.350,0,15242],[1898.610,.013,0,3412],[1906.196,2.882,.198,18384],[1910.592,.014,0,3528],[1912.978,.478,.104,11498],[1922.529,.026,0,4267],[1923.725,.089,.052,6589],[1934.335,.072,0,6127],[1935.398,.028,.034,4431],[1945.818,.346,0,10421],[1947.282,.014,.027,3540],[1957.083,2.254,.066,17313],[1959.212,.012,.026,3313],[1964.231,1.552,.060,15786],[1971.126,.015,.028,3613],[1972.928,.222,0,8967],[1982.964,.032,.037,4633],[1984.119,.049,0,5387],[1994.594,.110,.058,7079],[1995.841,.018,0,3855],[2005.743,.631,.130,12427],[2007.693,.011,0,3259],[2015.868,2.392,.205,17566],[2019.569,.011,0,3218],[2022.548,.624,.131,12386],[2031.412,.016,0,3708],[2032.732,.103,.059,6911],[2043.149,.041,0,5051],[2044.196,.027,.036,4409],[2054.591,.170,0,8197],[2055.945,.012,.028,3352]];
+// observed outburst starts used in the orbit fit (Dey et al. 2018, Table 1) plus the 2019 Spitzer flare (Laine et al. 2020)
+const OBS = [1912.980, 1947.283, 1957.095, 1972.935, 1982.964, 1984.125, 1995.841, 2005.745, 2007.6915, 2015.875, 2019.569];
+const CLAIMS = [
+  { t: 2021.865, kind: "claim", title: "Nov 12, 2021: 12-hour flare (TESS)", text: "Valtonen et al. 2024 argue it came from the secondary's own jet: the first light seen from the smaller hole, if right." },
+  { t: 2022.775, kind: "nope", title: "Oct 10, 2022 (±10 days): tested, not seen", text: "Komossa et al. 2023 found no outburst at this date (from an early draft of the 18-billion model). Valtonen: the real prediction was late July, inside the solar gap; a 2026 study reads the October activity as a tidal flare." }
+];
+
+// Orbit fits (this lab): [pericentre epoch, period at 2000 (Earth yr), dP/dt, e, a at 2000 (AU), precession per radian of orbit, angle of pericentre from the node line]
+const MODELS = {
+  A: { key: "A", short: "18 billion", m1: 18348e6, m2: 150.13e6, spin: 0.381, spinNote: "0.381", mdot: 0.08,
+       orbit: [2019.6471416543689, 12.067236212675443, -0.001065209343836049, 0.6778480988471345, 10239.249968725557, 0.10782426382846098, 3.4697601988704565],
+       precPub: "38.6°", merger: "~10,000 yr", mergerNote: "published estimate" },
+  B: { key: "B", short: "~100 million", m1: 1.3e8, m2: 1.3e8 * 150.13 / 18348, spin: 0.381, spinNote: "0.381 (assumed)", mdot: 0.13,
+       orbit: [2017.1141354726365, 12.062, 0, 0.6778480988471345, 2236.033199706079, 0.003211724254057908, -5.754971621110889],
+       precPub: null, merger: "~90 million yr", mergerNote: "Peters formula, assumed secondary" }
+};
+
+function iscoM(a) { const z1 = 1 + Math.cbrt(1 - a * a) * (Math.cbrt(1 + a) + Math.cbrt(1 - a)), z2 = Math.sqrt(3 * a * a + z1 * z1); return 3 + z2 - Math.sqrt((3 - z1) * (3 + z1 + 2 * z2)); }
+function kepE(M, e) { let E = M + e * Math.sin(M); for (let i = 0; i < 14; i++) E -= (E - e * Math.sin(E) - M) / (1 - e * Math.cos(E)); return E; }
+// orbital state at Earth date t
+function orbitAt(m, t) {
+  const [tp, P0, Pd, e, a0, dl, w0] = m.orbit;
+  const Pt = P0 + Pd * (t - T0), Ptp = P0 + Pd * (tp - T0);
+  const ncyc = Math.abs(Pd) > 1e-9 ? Math.log(Pt / Ptp) / Pd : (t - tp) / P0;
+  const N = Math.floor(ncyc), M = TAU * (ncyc - N);
+  const E = kepE(M, e);
+  const f = 2 * Math.atan2(Math.sqrt(1 + e) * Math.sin(E / 2), Math.sqrt(1 - e) * Math.cos(E / 2));
+  const F = f + TAU * N;
+  const om = w0 + dl * F;
+  const a = a0 * Math.pow(Pt / P0, 2 / 3);
+  return { theta: om + f, om, f, r: a * (1 - e * Math.cos(E)), a, e, P: Pt };
+}
+function posOf(theta, rAU, out) { const c = Math.cos(theta) * rAU / 1000, s = Math.sin(theta) * rAU / 1000; return out.set(UX.x * c + VX.x * s, UX.y * c + VX.y * s, UX.z * c + VX.z * s); }
+function Tdisk(m, rAU) { const x = rAU / m.rin; return x <= 1 ? 0 : m.Tstar * Math.pow(x, -0.75) * Math.pow(1 - Math.sqrt(1 / x), 0.25); }
+function rateAt(m, t) { const o = orbitAt(m, t), v2 = m.rgT * (2 / o.r - 1 / o.a); return Math.sqrt(Math.max(1 - 2 * m.rg1 / o.r - v2, 0)); }
+
+function derive(m) {
+  m.mt = m.m1 + m.m2; m.rgT = m.mt * AU_MSUN; m.rg1 = m.m1 * AU_MSUN;
+  m.rs1 = 2 * m.rg1; m.rs2 = 2 * m.m2 * AU_MSUN;
+  m.rp1 = m.rg1 * (1 + Math.sqrt(1 - m.spin * m.spin));
+  m.isco = iscoM(m.spin); m.rin = m.isco * m.rg1;
+  const eta = 1 - Math.sqrt(1 - 2 / (3 * m.isco)), G = 6.674e-11, c = 2.998e8, Ms = 1.989e30, sig = 5.670e-8, AUm = 1.496e11;
+  const Md = m.mdot * 1.26e31 * m.m1 / (eta * c * c), rin = m.rin * AUm;
+  m.Tstar = Math.pow(3 * G * m.m1 * Ms * Md / (8 * PI * sig * rin * rin * rin), 0.25);
+  m.Tpeak = 0.488 * m.Tstar;
+  const [, P0, , e, a0, dl] = m.orbit;
+  m.e = e; m.a = a0; m.peri = a0 * (1 - e); m.apo = a0 * (1 + e);
+  m.Tref = Tdisk(m, m.peri * 0.9);
+  m.vperi = Math.sqrt(m.rgT * (2 / m.peri - 1 / a0)); m.vapo = Math.sqrt(m.rgT * (2 / m.apo - 1 / a0));
+  m.prec = dl * 360;
+  m.Prest = P0 / ONE_Z;
+  m.omK = TAU * Math.sqrt(m.m1) / 31622.78;     // disk angular speed (rad per year) at 1000 AU; scales as r^-1.5
+  m.rOut = m.apo * 1.75 / 1000;                  // kAU
+  // rider's proper time over one orbit
+  let sum = 0, w = 0, minRate = 1;
+  for (let i = 0; i < 4000; i++) {
+    const E = (i + 0.5) / 4000 * TAU, r = a0 * (1 - e * Math.cos(E)), v2 = m.rgT * (2 / r - 1 / a0);
+    const k = Math.sqrt(1 - 2 * m.rg1 / r - v2), dw = 1 - e * Math.cos(E);
+    sum += k * dw; w += dw; minRate = Math.min(minRate, k);
+  }
+  m.avgRate = sum / w; m.minRate = minRate;
+  // disk crossings 1850-2160 and the flares they cause
+  const X = []; let prevT = 1850, prevS = Math.sin(orbitAt(m, 1850).theta);
+  for (let t = 1850.002; t <= 2160; t += 0.002) {
+    const s = Math.sin(orbitAt(m, t).theta);
+    if ((s > 0) !== (prevS > 0)) {
+      let lo = prevT, hi = t, slo = prevS;
+      for (let k = 0; k < 40; k++) { const mid = (lo + hi) / 2, sm = Math.sin(orbitAt(m, mid).theta); if ((sm > 0) === (slo > 0)) { lo = mid; slo = sm; } else hi = mid; }
+      const tc = (lo + hi) / 2, o = orbitAt(m, tc);
+      X.push({ t: tc, R: o.r, up: prevS < 0, pos: posOf(Math.round(o.theta / PI) * PI, o.r, new THREE.Vector3()) });
+    }
+    prevT = t; prevS = s;
+  }
+  for (const x of X) {
+    if (m.key === "A") {
+      let best = null;
+      for (const row of TABLE3) { const ti = row[0] - row[1] + row[2]; if (Math.abs(ti - x.t) < 0.25 && (!best || Math.abs(ti - x.t) < Math.abs(best[0] - best[1] + best[2] - x.t))) best = row; }
+      if (best) { x.tOut = best[0]; x.src = "pub"; x.Rpub = best[3]; }
+      else { x.tOut = x.t + 0.3515 * Math.pow(x.R / 1e4, 3.121); x.src = "ext"; }
+    } else { x.tOut = x.t; x.src = "lab"; }
+    x.delay = x.tOut - x.t;
+  }
+  m.X = X;
+  m.flares = X.slice().sort((p, q) => p.tOut - q.tOut);
+  // how well the model's flares line up with the observed outbursts
+  m.resid = OBS.map(o => { let d = 1e9, near = null; for (const x of m.flares) { const dd = x.tOut - o; if (Math.abs(dd) < Math.abs(d)) { d = dd; near = x; } } return { o, d, near }; });
+  m.rms = Math.sqrt(m.resid.reduce((s, r) => s + r.d * r.d, 0) / m.resid.length);
+  m.maxRes = Math.max(...m.resid.map(r => Math.abs(r.d)));
+}
+derive(MODELS.A); derive(MODELS.B);
+
+// ================================================================ formatting
+const MON = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+function dateOf(y) { const d = new Date((2451545 + (y - 2000) * 365.25 - 2440587.5) * 864e5); return d.getUTCFullYear() + " " + MON[d.getUTCMonth()] + " " + String(d.getUTCDate()).padStart(2, "0"); }
+const fmtInt = n => Math.round(n).toLocaleString("en-US");
+const fmtK = T => fmtInt(Math.round(T / 100) * 100) + " K";
+const fmtKr = (a, b) => fmtInt(Math.round(a / 100) * 100) + "–" + fmtK(b);
+function fmtDur(yr) { const a = Math.abs(yr); if (a < 1 / 24) return Math.round(a * 8766) + " h"; if (a < 0.15) return Math.round(a * 365.25) + " days"; return a.toFixed(a < 10 ? 2 : 1) + " yr"; }
+function fmtMass(m) { return m >= 1e9 ? (m / 1e9).toFixed(m >= 1e10 ? 2 : 2) + " billion" : m >= 1e6 ? (m / 1e6).toFixed(m >= 1e7 ? 0 : 2) + " million" : fmtInt(m); }
+function fmtAU(a) { return a >= 100 ? fmtInt(a) + " AU" : a >= 1 ? a.toFixed(1) + " AU" : a.toFixed(3) + " AU"; }
+
+// ================================================================ state
+const S = { model: "A", t: 2013.25, playing: true, speed: 0.4, trail: true, ellipse: true, jet: true, rings: false, stars: true, labels: true, slowmo: true,
+            palette: "true", boost: "real", exposure: 1, autoExpo: true, quality: "high", view: "overview", follow: false, win: 60 };
+let M = MODELS[S.model];
+const clock = { e: 0, h: 0, r: 0 };
+let diskT = 0;
+
+// ================================================================ renderer
+bootMsg("Building the scene…");
+const canvas = $("gl");
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, logarithmicDepthBuffer: true, powerPreference: "high-performance" });
+renderer.setClearColor(0x000000, 1);
+renderer.outputEncoding = THREE.LinearEncoding;
+renderer.toneMapping = THREE.NoToneMapping;
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(48, 1, 1e-7, 1e7);
+const controls = new THREE.OrbitControls(camera, canvas);
+controls.enableDamping = true; controls.dampingFactor = 0.08; controls.zoomSpeed = 1.15; controls.rotateSpeed = 0.6;
+controls.minDistance = 2e-6; controls.maxDistance = 600; controls.screenSpacePanning = true;
+
+const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType });
+const composer = new THREE.EffectComposer(renderer, rt);
+composer.addPass(new THREE.RenderPass(scene, camera));
+const bloom = new THREE.UnrealBloomPass(new THREE.Vector2(256, 256), 0.65, 0.45, 2.2);
+composer.addPass(bloom);
+const outPass = new THREE.ShaderPass({
+  uniforms: { tDiffuse: { value: null }, uExpo: { value: 1 } },
+  vertexShader: "varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+  fragmentShader: `uniform sampler2D tDiffuse; uniform float uExpo; varying vec2 vUv;
+    vec3 aces(vec3 x){ x *= 0.6; return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
+    vec3 srgb(vec3 c){ return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }
+    void main(){ vec3 c = texture2D(tDiffuse, vUv).rgb; if (any(isnan(c)) || any(isinf(c))) c = vec3(0.0); c = min(c, vec3(4000.0)) * uExpo; c = srgb(aces(c));
+      float n = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453); gl_FragColor = vec4(c + (n - 0.5) / 255.0, 1.0); }`
+});
+composer.addPass(outPass);
+
+const QUALITY = {
+  high:   { dpr: 2,    samples: 4, bloom: true,  bloomScale: 0.5,  jetSteps: 40, stars: 26000 },
+  medium: { dpr: 1.25, samples: 2, bloom: true,  bloomScale: 0.35, jetSteps: 24, stars: 15000 },
+  low:    { dpr: 1,    samples: 0, bloom: false, bloomScale: 0.25, jetSteps: 12, stars: 8000 }
+};
+
+// shared GLSL
+const LOGV = "#include <common>\n#include <logdepthbuf_pars_vertex>\n";
+const LOGF = "#include <common>\n#include <logdepthbuf_pars_fragment>\n";
+const BB = `vec3 blackbody(float K){
+  float t = clamp(K, 1000.0, 40000.0) / 100.0; float r; float g; float b;
+  if (t <= 66.0){ r = 1.0; g = clamp((99.4708 * log(t) - 161.1196) / 255.0, 0.0, 1.0); }
+  else { r = clamp(329.6987 * pow(t - 60.0, -0.1332) / 255.0, 0.0, 1.0); g = clamp(288.1222 * pow(t - 60.0, -0.0755) / 255.0, 0.0, 1.0); }
+  if (t >= 66.0) b = 1.0; else if (t <= 19.0) b = 0.0; else b = clamp((138.5177 * log(t - 10.0) - 305.0448) / 255.0, 0.0, 1.0);
+  return pow(vec3(r, g, b), vec3(2.2));
+}`;
+
+// ================================================================ sky
+let stars = null;
+const starMat = new THREE.ShaderMaterial({
+  uniforms: { uPx: { value: 1 } },
+  vertexShader: `attribute vec3 col; attribute float sz; uniform float uPx; varying vec3 vC;
+    void main(){ vC = col; vec3 d = mat3(viewMatrix) * position; gl_Position = projectionMatrix * vec4(d * 1000.0, 1.0); gl_Position.z = gl_Position.w * 0.99999; gl_PointSize = sz * uPx; }`,
+  fragmentShader: `varying vec3 vC; void main(){ vec2 q = gl_PointCoord - 0.5; float d = dot(q, q) * 4.0; float a = exp(-d * 4.0) ; if (d > 1.0) discard; gl_FragColor = vec4(vC * a, 1.0); }`,
+  blending: THREE.AdditiveBlending, depthTest: false, depthWrite: false, transparent: false
+});
+function buildStars(n) {
+  if (stars) { scene.remove(stars); stars.geometry.dispose(); }
+  let s = 1234567;
+  const rnd = () => (s = s * 16807 % 2147483647) / 2147483647;
+  const pos = new Float32Array(n * 3), col = new Float32Array(n * 3), sz = new Float32Array(n);
+  const c = new THREE.Color();
+  for (let i = 0; i < n; i++) {
+    const u = rnd() * 2 - 1, ph = rnd() * TAU, q = Math.sqrt(1 - u * u);
+    pos.set([q * Math.cos(ph), u, q * Math.sin(ph)], i * 3);
+    const T = 2800 + Math.pow(rnd(), 2.2) * 14000;
+    const m = Math.pow(rnd(), 9);               // a few bright stars, many faint ones
+    const L = 0.06 + 2.2 * m;
+    const k = T / 100; let r, g, b;
+    if (k <= 66) { r = 1; g = clamp((99.47 * Math.log(k) - 161.12) / 255, 0, 1); } else { r = clamp(329.7 * Math.pow(k - 60, -0.1332) / 255, 0, 1); g = clamp(288.1 * Math.pow(k - 60, -0.0755) / 255, 0, 1); }
+    b = k >= 66 ? 1 : k <= 19 ? 0 : clamp((138.5 * Math.log(k - 10) - 305.04) / 255, 0, 1);
+    c.setRGB(r * L, g * L, b * L);
+    col.set([c.r, c.g, c.b], i * 3);
+    sz[i] = 1.2 + 3.2 * Math.sqrt(m);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+  g.setAttribute("col", new THREE.BufferAttribute(col, 3));
+  g.setAttribute("sz", new THREE.BufferAttribute(sz, 1));
+  stars = new THREE.Points(g, starMat); stars.frustumCulled = false; stars.renderOrder = -10;
+  stars.visible = S.stars; scene.add(stars);
+}
+// the glow of the host galaxy's crowded core, all around (faint)
+const glowMat = new THREE.ShaderMaterial({
+  vertexShader: `varying vec3 vD; void main(){ vD = position; vec3 d = mat3(viewMatrix) * position; gl_Position = projectionMatrix * vec4(d * 1000.0, 1.0); gl_Position.z = gl_Position.w * 0.99999; }`,
+  fragmentShader: `varying vec3 vD;
+    float h3(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+    float n3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
+      return mix(mix(mix(h3(i), h3(i + vec3(1,0,0)), f.x), mix(h3(i + vec3(0,1,0)), h3(i + vec3(1,1,0)), f.x), f.y),
+                 mix(mix(h3(i + vec3(0,0,1)), h3(i + vec3(1,0,1)), f.x), mix(h3(i + vec3(0,1,1)), h3(i + vec3(1,1,1)), f.x), f.y), f.z); }
+    void main(){ vec3 d = normalize(vD); float n = 0.5 * n3(d * 3.0) + 0.3 * n3(d * 7.0) + 0.2 * n3(d * 15.0);
+      float band = exp(-pow(dot(d, normalize(vec3(0.3, 0.25, -1.0))) * 2.2, 2.0));
+      vec3 c = vec3(0.020, 0.016, 0.012) * (0.4 + n) * (0.5 + band) ; gl_FragColor = vec4(c, 1.0); }`,
+  side: THREE.BackSide, depthTest: false, depthWrite: false
+});
+const glowSphere = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 24), glowMat);
+glowSphere.frustumCulled = false; glowSphere.renderOrder = -11; scene.add(glowSphere);
+
+// ================================================================ the disk
+bootMsg("Unpacking the Blender disk texture…");
+const diskTex = new THREE.DataTexture(new Uint8Array([90, 90, 120, 255]), 1, 1);
+diskTex.needsUpdate = true;
+let diskTexOn = 0;
+(function loadDiskTex() {
+  const im = new Image();
+  im.onload = () => {
+    const N = im.height, c = document.createElement("canvas"); c.width = 2 * N; c.height = N;
+    const x = c.getContext("2d"); x.drawImage(im, 0, 0);
+    const px = x.getImageData(0, 0, 2 * N, N).data, out = new Uint8Array(N * N * 4);
+    let a = new Float32Array(N * N), b = new Float32Array(N * N);
+    for (let y = 0; y < N; y++) for (let i = 0; i < N; i++) { const k = y * N + i, s = (y * 2 * N + i) * 4; out[4 * k] = px[s]; out[4 * k + 1] = px[s + 4 * N]; out[4 * k + 3] = 255; a[k] = px[s]; }
+    const R = Math.round(13 * N / 512);
+    const box = (src, dst, horiz) => { for (let l = 0; l < N; l++) { let acc = 0; for (let t = -R; t <= R; t++) acc += src[horiz ? l * N + ((t + N) % N) : ((t + N) % N) * N + l];
+      for (let t = 0; t < N; t++) { dst[horiz ? l * N + t : t * N + l] = acc / (2 * R + 1); const ia = (t + R + 1) % N, ib = (t - R + N) % N; acc += src[horiz ? l * N + ia : ia * N + l] - src[horiz ? l * N + ib : ib * N + l]; } } };
+    for (let p = 0; p < 3; p++) { box(a, b, true); box(b, a, false); }
+    let lo = 255, hi = 0; for (let k = 0; k < N * N; k++) { lo = Math.min(lo, a[k]); hi = Math.max(hi, a[k]); }
+    for (let k = 0; k < N * N; k++) out[4 * k + 2] = Math.round((a[k] - lo) / Math.max(hi - lo, 1) * 255);
+    diskTex.image = { data: out, width: N, height: N };
+    diskTex.wrapS = diskTex.wrapT = THREE.RepeatWrapping;
+    diskTex.magFilter = THREE.LinearFilter; diskTex.minFilter = THREE.LinearMipmapLinearFilter; diskTex.generateMipmaps = true;
+    diskTex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+    diskTex.needsUpdate = true; diskTexOn = 1; diskMat.uniforms.uTexOn.value = 1;
+  };
+  im.src = "data:image/webp;base64," + DISK_TEX;
+})();
+
+const diskMat = new THREE.ShaderMaterial({
+  uniforms: {
+    uTex: { value: diskTex }, uTexOn: { value: 0 }, uRin: { value: 1 }, uRout: { value: 30 }, uRg: { value: 0.18 },
+    uOmK: { value: 27 }, uDT: { value: 0 }, uPd: { value: 1 }, uTstar: { value: 5e4 }, uTref: { value: 1.5e4 }, uTpeak: { value: 2.5e4 },
+    uPal: { value: 0 }, uBoost: { value: 0 }, uCam: { value: new THREE.Vector3() }, uGain: { value: 1 }
+  },
+  vertexShader: LOGV + `varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w;
+    #include <logdepthbuf_vertex>
+  }`,
+  fragmentShader: LOGF + BB + `
+    uniform sampler2D uTex; uniform float uTexOn; uniform float uRin; uniform float uRout; uniform float uRg; uniform float uOmK; uniform float uDT; uniform float uPd;
+    uniform float uTstar; uniform float uTref; uniform float uTpeak; uniform float uPal; uniform float uBoost; uniform vec3 uCam; uniform float uGain;
+    varying vec3 vW;
+    vec3 tex(vec2 uv){
+      vec2 uv2 = vec2(fract(uv.x + 0.5), uv.y);
+      vec2 dx = dFdx(uv), dy = dFdy(uv), dx2 = dFdx(uv2), dy2 = dFdy(uv2);
+      if (abs(dx2.x) + abs(dy2.x) < abs(dx.x) + abs(dy.x)) { dx = dx2; dy = dy2; }
+      return textureGrad(uTex, uv, dx, dy).rgb;
+    }
+    void main(){
+      #include <logdepthbuf_fragment>
+      vec3 p = vW; float r = length(p.xz);
+      if (r < uRin * 0.97 || r > uRout) discard;
+      float ang = atan(p.z, p.x);
+      // gas density pattern: the Blender plasma texture carried round at the local orbital rate,
+      // two cross-faded layers so the shear never winds it into noise; mapped in log radius
+      float Om = uOmK * pow(r, -1.5);
+      float t1 = mod(uDT, uPd), t2 = mod(uDT + 0.5 * uPd, uPd);
+      float w1 = 1.0 - abs(2.0 * t1 / uPd - 1.0);
+      float v = log(r / uRin) / 1.79;
+      float dens = 0.85, edge = 0.5;
+      if (uTexOn > 0.5){
+        vec3 a = tex(vec2((ang - Om * t1) / 6.2831853, v));
+        vec3 b = tex(vec2((ang - Om * t2) / 6.2831853 + 0.37, v + 0.5));
+        float k = inversesqrt(w1 * w1 + (1.0 - w1) * (1.0 - w1));
+        vec3 m = vec3(0.367, 0.33, 0.49);
+        vec3 c = clamp(m + (mix(b, a, w1) - m) * k, 0.0, 1.0);
+        float E = pow(c.g, 2.2);
+        dens = 0.22 + 0.6 * c.r + 0.5 * smoothstep(0.2, 0.8, c.b) + 1.0 * E;
+        edge = c.b;
+      }
+      // thin-disk temperature, then Doppler beaming and gravitational redshift of the orbiting gas
+      float x = r / uRin;
+      float Tem = uTstar * pow(x, -0.75) * pow(max(1.0 - inversesqrt(x), 0.0), 0.25);
+      vec3 vdir = vec3(-p.z, 0.0, p.x) / r;
+      float beta = min(sqrt(uRg / r), 0.7);
+      vec3 n = normalize(uCam - p);
+      float dop = sqrt(1.0 - beta * beta) / (1.0 - beta * dot(vdir, n));
+      float g = dop * sqrt(max(1.0 - 2.0 * uRg / r, 0.05));
+      float T = g * Tem;
+      vec3 col = uPal < 0.5 ? blackbody(T) : blackbody(clamp(T / uTpeak, 0.15, 4.0) * 5000.0);
+      float I = uBoost > 0.5 ? pow(T / uTref, 2.0) * 1.2 : pow(T / uTref, 4.0);
+      float rinE = uRin * (1.0 + 0.10 * edge * uTexOn);
+      float fade = smoothstep(rinE, rinE * 1.06, r) * (1.0 - smoothstep(0.62 * uRout, uRout, r));
+      float alpha = clamp(0.62 + 0.3 * dens, 0.0, 1.0) * fade;
+      if (alpha < 0.06) discard;
+      gl_FragColor = vec4(min(col * I * dens * uGain * 1.15, vec3(600.0)), alpha);
+    }`,
+  side: THREE.DoubleSide, transparent: true, depthWrite: true
+});
+let disk = null;
+function buildDisk() {
+  if (disk) { scene.remove(disk); disk.geometry.dispose(); }
+  const g = new THREE.RingGeometry(M.rin / 1000 * 0.96, M.rOut, 512, 160);
+  g.rotateX(-PI / 2);
+  disk = new THREE.Mesh(g, diskMat); disk.renderOrder = 1; scene.add(disk);
+  const U = diskMat.uniforms;
+  U.uRin.value = M.rin / 1000; U.uRout.value = M.rOut; U.uRg.value = M.rg1 / 1000; U.uOmK.value = M.omK;
+  U.uTstar.value = M.Tstar; U.uTref.value = M.Tref; U.uTpeak.value = M.Tpeak;
+  U.uPd.value = 1.3 * TAU / (M.omK * Math.pow(M.rin / 1000, -1.5));
+}
+
+// ================================================================ black holes
+const blackMat = new THREE.MeshBasicMaterial({ color: 0x000000 });
+const primary = new THREE.Mesh(new THREE.SphereGeometry(1, 96, 48), blackMat); scene.add(primary);
+const secondary = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 24), blackMat); scene.add(secondary);
+function glowTexture(stops) {
+  const c = document.createElement("canvas"); c.width = c.height = 128; const x = c.getContext("2d");
+  const g = x.createRadialGradient(64, 64, 0, 64, 64, 64); for (const [o, col] of stops) g.addColorStop(o, col);
+  x.fillStyle = g; x.fillRect(0, 0, 128, 128); const t = new THREE.CanvasTexture(c); return t;
+}
+const secGlowTex = glowTexture([[0, "rgba(255,240,215,1)"], [0.12, "rgba(255,214,160,0.85)"], [0.35, "rgba(255,170,90,0.22)"], [1, "rgba(255,140,60,0)"]]);
+const secGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: secGlowTex, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: true, sizeAttenuation: false, transparent: true }));
+secGlow.scale.set(0.05, 0.05, 1); secGlow.renderOrder = 4; scene.add(secGlow);
+const secRing = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture([[0, "rgba(0,0,0,0)"], [0.8, "rgba(0,0,0,0)"], [0.86, "rgba(255,226,184,0.9)"], [0.92, "rgba(0,0,0,0)"]]), blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, sizeAttenuation: false, transparent: true }));
+secRing.scale.set(0.06, 0.06, 1); secRing.renderOrder = 6; scene.add(secRing);
+
+// ================================================================ jet (ray-marched, spine and sheath as in the lensing lab)
+const jetMat = new THREE.ShaderMaterial({
+  uniforms: { uCam: { value: new THREE.Vector3() }, uRs: { value: 0.36 }, uL: { value: 60 }, uRb: { value: 4 }, uTime: { value: 0 }, uSteps: { value: 40 }, uGain: { value: 1 }, uSide: { value: 1 }, uY0: { value: 0.1 } },
+  vertexShader: LOGV + `varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w;
+    #include <logdepthbuf_vertex>
+  }`,
+  fragmentShader: LOGF + `uniform vec3 uCam; uniform float uRs; uniform float uL; uniform float uRb; uniform float uTime; uniform float uSteps; uniform float uGain; uniform float uSide; uniform float uY0; varying vec3 vW;
+    vec3 jetEmit(vec3 q){
+      float ay = abs(q.y); float L = uL / uRs; float h = ay / L;
+      if (ay < 0.6 || h > 1.0) return vec3(0.0);
+      float rho = length(q.xz);
+      float w = 0.16 + 0.2 * pow(ay, 0.62), ws = 1.7 * w;
+      float profS = exp(-(rho * rho) / (w * w));
+      float dh = (rho - 1.15 * w) / (0.45 * ws); float profH = exp(-dh * dh);
+      if (profS + profH < 1e-3) return vec3(0.0);
+      vec3 toCam = normalize(uCam / uRs - q);
+      float mu = sign(q.y) * toCam.y;
+      float dS = 0.3333 / (1.0 - 0.943 * mu), dH = 0.8 / (1.0 - 0.6 * mu);
+      float fade = smoothstep(0.6, 1.4, ay) * (1.0 - smoothstep(0.6, 1.0, h)) / (1.0 + h * 6.0);
+      float kn = 0.5 + 0.5 * sin((h * 46.0 - uTime * 1.6)); float knots = 0.6 + 0.9 * pow(kn, 6.0);
+      float az = atan(q.z, q.x); float helix = 0.7 + 0.3 * cos(2.0 * az - 9.0 * h * sign(q.y) + uTime * 0.8);
+      float IS = 0.5 * profS * knots * fade * dS * dS * dS / (0.6 * max(w, 0.68));
+      float IH = 0.13 * profH * helix * fade * dH * dH * dH / (0.6 * max(ws, 0.68));
+      vec3 cS = mix(vec3(0.45, 0.55, 1.0), vec3(0.95, 0.95, 1.0), clamp(dS / 3.0, 0.0, 1.0));
+      return cS * IS + vec3(0.62, 0.55, 0.95) * IH;
+    }
+    void main(){
+      #include <logdepthbuf_fragment>
+      vec3 ro = uCam, rd = normalize(vW - uCam); float tExit = length(vW - uCam);
+      // entry into this half's bounding cylinder (radius uRb about y, y0 < y < y1)
+      float a = dot(rd.xz, rd.xz), b = dot(ro.xz, rd.xz), c = dot(ro.xz, ro.xz) - uRb * uRb;
+      float tIn = 0.0;
+      if (c > 0.0){ float disc = b * b - a * c; if (disc < 0.0) discard; tIn = max(tIn, (-b - sqrt(disc)) / a); }
+      float y0 = uSide > 0.0 ? uY0 : -uL, y1 = uSide > 0.0 ? uL : -uY0;
+      if (ro.y < y0){ if (rd.y <= 0.0) discard; tIn = max(tIn, (y0 - ro.y) / rd.y); }
+      else if (ro.y > y1){ if (rd.y >= 0.0) discard; tIn = max(tIn, (y1 - ro.y) / rd.y); }
+      if (tIn >= tExit) discard;
+      float n = uSteps; float ds = (tExit - tIn) / n; vec3 acc = vec3(0.0);
+      float jit = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453);
+      for (int i = 0; i < 64; i++){ if (float(i) >= n) break; vec3 q = (ro + rd * (tIn + (float(i) + jit) * ds)) / uRs; acc += jetEmit(q); }
+      vec3 col = acc * ds / uRs * uGain * 0.35; col = col / (1.0 + max(col.r, max(col.g, col.b)) / 6.0); gl_FragColor = vec4(col, 1.0);
+    }`,
+  side: THREE.BackSide, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending
+});
+const jetMats = [jetMat, jetMat.clone()];
+jetMats[1].uniforms.uSide.value = -1;
+let jets = [];
+function jetU(k, v) { for (const m of jetMats) { const u = m.uniforms[k].value; if (u && u.copy) u.copy(v); else m.uniforms[k].value = v; } }
+function buildJet() {
+  for (const j of jets) { scene.remove(j); j.geometry.dispose(); }
+  const L = M.apo / 1000 * 1.6, rs = M.rs1 / 1000, y0 = rs * 0.5;
+  const wEnd = (0.16 + 0.2 * Math.pow(L / rs, 0.62)) * rs, Rb = wEnd * 4.2;
+  jets = jetMats.map((mat, i) => {
+    const g = new THREE.CylinderGeometry(Rb, Rb, L - y0, 48, 1, false); g.translate(0, (i ? -1 : 1) * (y0 + (L - y0) / 2), 0);
+    const m = new THREE.Mesh(g, mat); m.renderOrder = 3; m.frustumCulled = false; m.visible = S.jet; scene.add(m); return m;
+  });
+  jetU("uRs", rs); jetU("uL", L); jetU("uRb", Rb); jetU("uY0", y0);
+}
+
+// ================================================================ orbit trail, ellipse, crossing markers
+const TRAIL_N = 9000;
+const trailGeo = new THREE.LineGeometry();
+{ const p = new Float32Array(TRAIL_N * 3), c = new Float32Array(TRAIL_N * 3); for (let i = 0; i < TRAIL_N; i++) p[3 * i] = i * 1e-6; trailGeo.setPositions(p); trailGeo.setColors(c); }
+const trailMat = new THREE.LineMaterial({ linewidth: 1.8, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+const trail = new THREE.Line2(trailGeo, trailMat); trail.frustumCulled = false; trail.renderOrder = 2; scene.add(trail);
+// the same trail, faint and drawn through the disk, so the path stays readable while the secondary is on the far side
+const trailGhost = new THREE.Line2(trailGeo, new THREE.LineMaterial({ linewidth: 1.4, vertexColors: true, transparent: true, opacity: 0.28, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending }));
+trailGhost.frustumCulled = false; trailGhost.renderOrder = 7; scene.add(trailGhost);
+const tmpV = new THREE.Vector3(), tmpW = new THREE.Vector3();
+function ncycOf(m, t) { const [tp, P0, Pd] = m.orbit, Pt = P0 + Pd * (t - T0), Ptp = P0 + Pd * (tp - T0); return Math.abs(Pd) > 1e-9 ? Math.log(Pt / Ptp) / Pd : (t - tp) / P0; }
+function trailPoint(m, nc, E, out) {
+  const [tp, P0, Pd, e, a0, dl, w0] = m.orbit, N = Math.floor(nc);
+  const f = 2 * Math.atan2(Math.sqrt(1 + e) * Math.sin(E / 2), Math.sqrt(1 - e) * Math.cos(E / 2));
+  const Ptp = P0 + Pd * (tp - T0), Pt = Math.abs(Pd) > 1e-9 ? Ptp * Math.exp(Pd * nc) : P0;
+  const a = a0 * Math.pow(Pt / P0, 2 / 3);
+  return posOf(w0 + dl * (f + TAU * N) + f, a * (1 - e * Math.cos(E)), out);
+}
+function updateTrail() {
+  const m = M, e = m.orbit[3], nOrb = m.key === "A" ? 5.5 : 2.2, per = 1500;
+  const ncNow = ncycOf(m, S.t), ncStart = ncNow - nOrb;
+  const I = trailGeo.attributes.instanceStart.data.array, C = trailGeo.attributes.instanceColorStart.data.array;
+  const base = new THREE.Color(0x7cc6ea);
+  let n = 0, px = 0, py = 0, pz = 0, pr = 0, pg = 0, pb = 0;
+  const push = (nc) => {
+    const k = clamp((nc - ncStart) / nOrb, 0, 1), f = Math.pow(k, 1.6) * (0.25 + 0.75 * Math.pow(k, 6));
+    const r = base.r * f * 1.1, g = base.g * f * 1.05, b = base.b * f;
+    if (n > 0 && n < TRAIL_N) { const j = (n - 1) * 6; I[j] = px; I[j + 1] = py; I[j + 2] = pz; I[j + 3] = tmpV.x; I[j + 4] = tmpV.y; I[j + 5] = tmpV.z; C[j] = pr; C[j + 1] = pg; C[j + 2] = pb; C[j + 3] = r; C[j + 4] = g; C[j + 5] = b; }
+    px = tmpV.x; py = tmpV.y; pz = tmpV.z; pr = r; pg = g; pb = b; n++;
+  };
+  for (let k = Math.floor(ncStart); k <= Math.floor(ncNow) && n < TRAIL_N - 1; k++) {
+    for (let i = 0; i < per && n < TRAIL_N - 1; i++) {
+      const E = i / per * TAU, nc = k + (E - e * Math.sin(E)) / TAU;
+      if (nc < ncStart || nc > ncNow) continue;
+      trailPoint(m, nc, E, tmpV); push(nc);
+    }
+  }
+  const o = orbitAt(m, S.t); posOf(o.theta, o.r, tmpV); push(ncNow);
+  for (let j = Math.max(n - 1, 0) * 6; j < (TRAIL_N - 1) * 6; j += 6) { I[j] = I[j + 3] = px; I[j + 1] = I[j + 4] = py; I[j + 2] = I[j + 5] = pz; C[j] = C[j + 1] = C[j + 2] = C[j + 3] = C[j + 4] = C[j + 5] = 0; }
+  trailGeo.attributes.instanceStart.data.needsUpdate = true;
+  trailGeo.attributes.instanceColorStart.data.needsUpdate = true;
+}
+const ELL_N = 361;
+const ellGeo = new THREE.BufferGeometry(); ellGeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(ELL_N * 3), 3));
+const ell = new THREE.Line(ellGeo, new THREE.LineBasicMaterial({ color: 0x5f8ba3, transparent: true, opacity: 0.45, depthWrite: false })); ell.frustumCulled = false; ell.renderOrder = 2; scene.add(ell);
+const ellGhost = new THREE.Line(ellGeo, new THREE.LineBasicMaterial({ color: 0x5f8ba3, transparent: true, opacity: 0.14, depthTest: false, depthWrite: false })); ellGhost.frustumCulled = false; ellGhost.renderOrder = 7; scene.add(ellGhost);
+const nodeMat = new THREE.MeshBasicMaterial({ color: 0x7cc6ea, transparent: true, opacity: 0.75, side: THREE.DoubleSide, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending });
+const nodeGeo = new THREE.RingGeometry(0.82, 1, 64); nodeGeo.rotateX(-PI / 2);
+const nodes = [new THREE.Mesh(nodeGeo, nodeMat), new THREE.Mesh(nodeGeo, nodeMat.clone())];
+nodes.forEach(n => { n.renderOrder = 5; scene.add(n); });
+function updateEllipse(o) {
+  const arr = ellGeo.attributes.position.array, p = o.a * (1 - o.e * o.e);
+  for (let i = 0; i < ELL_N; i++) { const f = i / (ELL_N - 1) * TAU, r = p / (1 + o.e * Math.cos(f)); posOf(o.om + f, r, tmpV); arr.set([tmpV.x, tmpV.y, tmpV.z], i * 3); }
+  ellGeo.attributes.position.needsUpdate = true;
+  for (let k = 0; k < 2; k++) {
+    const th = k * PI, f = th - o.om, r = p / (1 + o.e * Math.cos(f));
+    posOf(th, r, nodes[k].position); nodes[k].scale.setScalar(Math.max(camera.position.distanceTo(nodes[k].position) * 0.018, 1e-6));
+  }
+}
+
+// ================================================================ impact bubbles
+const bubbleMat = new THREE.ShaderMaterial({
+  uniforms: { uCol: { value: new THREE.Color() }, uInt: { value: 0 } },
+  vertexShader: LOGV + `varying vec3 vN; varying vec3 vV; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vN = normalize(mat3(modelMatrix) * normal); vV = normalize(cameraPosition - w.xyz); gl_Position = projectionMatrix * viewMatrix * w;
+    #include <logdepthbuf_vertex>
+  }`,
+  fragmentShader: LOGF + `uniform vec3 uCol; uniform float uInt; varying vec3 vN; varying vec3 vV;
+    void main(){
+      #include <logdepthbuf_fragment>
+      float f = 1.0 - abs(dot(normalize(vN), normalize(vV))); float k = 0.3 + 0.7 * pow(f, 1.5); gl_FragColor = vec4(uCol * uInt * k, 1.0); }`,
+  transparent: true, depthWrite: false, blending: THREE.AdditiveBlending
+});
+const bubbleGeo = new THREE.SphereGeometry(1, 48, 24);
+const bubbles = Array.from({ length: 8 }, () => { const m = new THREE.Mesh(bubbleGeo, bubbleMat.clone()); m.visible = false; m.renderOrder = 3; scene.add(m); return m; });
+const flareShape = d => d < 0 ? Math.exp(d / 0.025) : Math.exp(-d / 0.14);
+const cOpaque = new THREE.Color(1.0, 0.42, 0.16), cHot = new THREE.Color(0.75, 0.85, 1.0), cTmp = new THREE.Color();
+function updateBubbles() {
+  let used = 0;
+  for (const x of M.X) {
+    const age = S.t - x.t;
+    if (age < 0 || S.t > x.tOut + 0.9 || used > 6) continue;
+    const tau = Math.max(0.35 * x.delay, 0.012);
+    const Rmax = 0.05 * x.R / 1000;
+    const rad = Math.max(Rmax * (1 - Math.exp(-age / tau)), 1e-4);
+    const fl = flareShape(S.t - x.tOut);
+    const pre = (1 - smooth(x.tOut - 0.02, x.tOut + 0.05, S.t)) * Math.exp(-age / Math.max(x.delay * 2, 0.05));
+    const I = 0.35 * pre + 6.0 * fl * smooth(x.tOut - 0.05, x.tOut, S.t + 0.0001);
+    const heat = smooth(x.tOut - 0.04, x.tOut, S.t);
+    cTmp.copy(cOpaque).lerp(cHot, heat);
+    for (const sgn of [1, -1]) {
+      const b = bubbles[used++]; b.visible = true;
+      b.position.set(x.pos.x, sgn * rad * 0.85, x.pos.z); b.scale.setScalar(rad);
+      b.material.uniforms.uInt.value = I; b.material.uniforms.uCol.value.copy(cTmp);
+    }
+  }
+  for (let i = used; i < bubbles.length; i++) bubbles[i].visible = false;
+}
+
+// ================================================================ size rings
+const RINGS = [
+  { name: "TON 618 · 2GM/c²", au: 2 * 4.07e10 * AU_MSUN, col: 0x9a8cff },
+  { name: "M87* · 2GM/c²", au: 2 * 6.5e9 * AU_MSUN, col: 0x9a8cff },
+  { name: "Pluto's orbit", au: 39.48, col: 0x8d9aab },
+  { name: "Neptune's orbit", au: 30.07, col: 0x8d9aab },
+  { name: "Earth's orbit", au: 1, col: 0x8d9aab },
+  { name: "Sgr A* · 2GM/c²", au: 2 * 4.3e6 * AU_MSUN, col: 0x9a8cff },
+  { name: "OJ 287 primary · 2GM/c²", au: 0, col: 0xf1a75e, self: true }
+];
+const ringGroup = new THREE.Group(); ringGroup.visible = false; scene.add(ringGroup);
+const circlePts = []; for (let i = 0; i <= 128; i++) circlePts.push(new THREE.Vector3(Math.cos(i / 128 * TAU), Math.sin(i / 128 * TAU), 0));
+const circleGeo = new THREE.BufferGeometry().setFromPoints(circlePts);
+for (const R of RINGS) { R.line = new THREE.Line(circleGeo, new THREE.LineBasicMaterial({ color: R.col, transparent: true, opacity: 0.9, depthTest: false })); R.line.renderOrder = 8; ringGroup.add(R.line); }
+
+// ================================================================ labels
+const labelsEl = $("labels");
+function mkLabel(cls) { const d = document.createElement("div"); d.className = "lbl " + (cls || ""); labelsEl.appendChild(d); return d; }
+const L1 = mkLabel(), L2 = mkLabel("sec"), LE = mkLabel("earth");
+LE.textContent = "↑ to Earth: the jet points within a few degrees of us";
+for (const R of RINGS) { R.lbl = mkLabel("ring"); R.lbl.textContent = R.name; }
+function placeLabel(el, v, show, side) {
+  if (!show) { el.style.display = "none"; return; }
+  tmpW.copy(v).project(camera);
+  if (tmpW.z > 1 || tmpW.z < -1 || Math.abs(tmpW.x) > 1.2 || Math.abs(tmpW.y) > 1.2) { el.style.display = "none"; return; }
+  el.style.display = "block";
+  el.style.transform = `translate(${(tmpW.x * 0.5 + 0.5) * innerWidth}px, ${(-tmpW.y * 0.5 + 0.5) * innerHeight}px) ` + (side ? "translate(22px, -50%)" : "translate(-50%, -140%)");
+}
+function pxPerUnitAt(dist) { return innerHeight / (2 * Math.tan(camera.fov * PI / 360) * dist); }
+
+// ================================================================ model switching
+function applyModel(k, keepView) {
+  const prev = M; S.model = k; M = MODELS[k];
+  document.querySelectorAll(".seg button").forEach(b => b.setAttribute("aria-checked", b.dataset.model === k ? "true" : "false"));
+  primary.scale.setScalar(M.rp1 / 1000);
+  secondary.scale.setScalar(M.rs2 / 1000);
+  RINGS[RINGS.length - 1].au = M.rs1;
+  buildDisk(); buildJet();
+  L1.textContent = "Primary · " + fmtMass(M.m1) + " Suns";
+  L2.textContent = "Secondary · " + fmtMass(M.m2);
+  renderModelPane();
+  if (keepView && prev !== M) {
+    const f = M.apo / prev.apo;
+    const tgt = controls.target.clone().multiplyScalar(f), pos = camera.position.clone().sub(controls.target).multiplyScalar(f).add(tgt);
+    flyTo(tgt, pos, 1.4);
+  }
+  resetClocks();
+}
+function renderModelPane() {
+  const A = MODELS.A, B = MODELS.B, on = k => (S.model === k ? ' class="on"' : "");
+  if (M.key === "A") {
+    $("mCard").innerHTML = `<h4>18 billion Suns: the precessing binary</h4>
+      <p>Valtonen, Dey and colleagues fit the outbursts since 1912 with a 150-million-Sun hole on a 12-year orbit around an 18.35-billion-Sun hole spinning at 0.38. The orbit's long axis swings 38.6° every lap, which is why the flare pairs drift.</p>
+      <p>It predicted the July 31, 2019 flare, which arrived within 4 hours (Spitzer). Its weak spot: the disk this mass needs is ten times brighter than what's seen, and the 2022 flare can't be checked.</p>`;
+    $("mFit").className = "fit";
+    $("mFit").innerHTML = `<b>±${Math.round(M.maxRes * 365.25)} days</b><span>The model's flares against the 11 observed outbursts. Ten were inputs to the fit; 2019 was a true prediction.</span>`;
+  } else {
+    $("mCard").innerHTML = `<h4>~100 million Suns: the light primary</h4>
+      <p>Komossa and the MOMO team weigh the primary from gas orbiting it (broad Hα): about 1.3 × 10⁸ Suns, a hundred times lighter. They published no orbit and favour other flare causes.</p>
+      <p>Here the lab asks what the impact picture would predict at this mass, keeping the 12.06-year cycle and the same 1 : 122 mass ratio (secondary ≈ ${fmtMass(M.m2)} Suns, lighter than Sgr A*). Out where it crosses, this disk is only ${fmtKr(Tdisk(M, M.apo), Tdisk(M, M.peri))}: dim and red.</p>`;
+    $("mFit").className = "fit bad";
+    $("mFit").innerHTML = `<b>±${M.rms.toFixed(1)} yr</b><span>Best this orbit can do against the 11 observed outbursts (worst miss ${M.maxRes.toFixed(1)} yr). With precession of only ${M.prec.toFixed(1)}° per orbit, the flare pairs can't drift the way the record shows.</span>`;
+  }
+  const rows = [
+    ["Primary", fmtMass(A.m1), fmtMass(B.m1)],
+    ["Secondary", fmtMass(A.m2), fmtMass(B.m2)],
+    ["Horizon, primary", fmtAU(A.rp1), fmtAU(B.rp1)],
+    ["Horizon, secondary", fmtAU(A.rs2), fmtAU(B.rs2)],
+    ["Closest – farthest", fmtInt(A.peri) + "–" + fmtInt(A.apo), fmtInt(B.peri) + "–" + fmtInt(B.apo)],
+    ["Top speed", (A.vperi * 100).toFixed(1) + "% c", (B.vperi * 100).toFixed(1) + "% c"],
+    ["Precession / orbit", A.precPub, B.prec.toFixed(1) + "°"],
+    ["Orbit: Earth / host", "12.06 / " + A.Prest.toFixed(2) + " yr", "12.06 / " + B.Prest.toFixed(2) + " yr"],
+    ["Orbit: rider", (A.Prest * A.avgRate).toFixed(2) + " yr", (B.Prest * B.avgRate).toFixed(2) + " yr"],
+    ["Disk inner edge", fmtK(A.Tpeak), fmtK(B.Tpeak)],
+    ["Disk where hit", fmtKr(Tdisk(A, A.peri), Tdisk(A, A.apo)), fmtKr(Tdisk(B, B.peri), Tdisk(B, B.apo))],
+    ["Accretion rate", "0.08 Edd.", "0.13 Edd."],
+    ["Merger in", A.merger, B.merger]
+  ];
+  $("cmp").innerHTML = `<thead><tr><th></th><th${on("A")}>18 billion</th><th${on("B")}>~100 million</th></tr></thead><tbody>` +
+    rows.map(r => `<tr><th>${r[0]}</th><td${on("A")}>${r[1]}</td><td${on("B")}>${r[2]}</td></tr>`).join("") + "</tbody>";
+  $("kOrbit").textContent = `Over one full orbit (${M.Prest.toFixed(2)} host years) the rider ages ${(M.Prest * M.avgRate).toFixed(2)} years: ${((1 - M.avgRate) * 100).toFixed(2)}% less. At closest approach their clock runs at ${M.minRate.toFixed(3)}×.`;
+}
+
+// ================================================================ camera views
+let fly = null;
+function flyTo(target, pos, dur) { fly = { t0: performance.now(), dur: (dur || 1.2) * 1000, ft: controls.target.clone(), fp: camera.position.clone(), tt: target.clone(), tp: pos.clone() }; }
+const secPos = new THREE.Vector3(), lastSec = new THREE.Vector3();
+function setView(v) {
+  S.view = v; S.follow = v === "follow";
+  document.querySelectorAll("#views .vbtn").forEach(b => b.setAttribute("aria-pressed", b.dataset.view === v ? "true" : "false"));
+  const D = M.apo / 1000;
+  const O = new THREE.Vector3();
+  if (v === "overview") flyTo(O, new THREE.Vector3(0.62, 0.48, 0.95).normalize().multiplyScalar(D * 2.3));
+  else if (v === "edge") flyTo(O, new THREE.Vector3(0.18, 0.035, 1).normalize().multiplyScalar(D * 2.4));
+  else if (v === "earth") flyTo(O, new THREE.Vector3(Math.sin(0.06), Math.cos(0.06), 0.0001).multiplyScalar(D * 2.4));
+  else if (v === "primary") { setToggle("rings", true); flyTo(O, new THREE.Vector3(0.5, 0.35, 1).normalize().multiplyScalar(M.rs1 / 1000 * 5)); }
+  else if (v === "follow") { const d = M.peri / 1000 * 0.9; flyTo(secPos, secPos.clone().add(new THREE.Vector3(0.7, 0.45, 0.9).normalize().multiplyScalar(d))); }
+  else if (v === "impact") {
+    const nx = M.X.find(x => x.t > S.t + 0.002); if (!nx) return;
+    jumpTo(nx.t - Math.min(0.05, 0.25 * (nx.t - S.t) + 0.02));
+    const d = Math.max(nx.R / 1000 * 0.35, 0.05);
+    flyTo(nx.pos, nx.pos.clone().add(new THREE.Vector3(0.95, 0.32, 0.6).normalize().multiplyScalar(d)), 1.0);
+    S.view = "impact";
+  }
+}
+
+// ================================================================ clocks
+function resetClocks() { clock.e = 0; clock.h = 0; clock.r = 0; }
+function advanceClocks(t0, t1) {
+  const dt = t1 - t0; if (dt === 0) return;
+  const n = Math.max(1, Math.ceil(Math.abs(dt) / 0.004)), h = dt / n;
+  for (let i = 0; i < n; i++) { const tm = t0 + (i + 0.5) * h; clock.r += rateAt(M, tm) * h / ONE_Z; }
+  clock.e += dt; clock.h += dt / ONE_Z;
+}
+function afterJump() { updateTrail(); }
+function jumpTo(t) { const t0 = S.t; S.t = clamp(t, 1860, 2150); advanceClocks(t0, S.t); afterJump(); }
+
+// ================================================================ light curve strip
+const lc = $("lc"), lcx = lc.getContext("2d");
+let lcW = 0, lcH = 0, lcHits = [];
+function lcResize() { const r = lc.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2); lcW = r.width; lcH = r.height; lc.width = Math.round(r.width * d); lc.height = Math.round(r.height * d); lcx.setTransform(d, 0, 0, d, 0, 0); }
+function drawLC() {
+  const W = lcW, H = lcH; if (!W) return;
+  const x = lcx; x.clearRect(0, 0, W, H);
+  const t0 = S.t - S.win * 0.62, t1 = S.t + S.win * 0.38, X = t => (t - t0) / (t1 - t0) * W;
+  const top = 18, base = H - 10, amp = base - top - 22;
+  lcHits = [];
+  // yearly solar gap: OJ 287 too close to the Sun to observe (about 2022.52-2022.66 in each year)
+  x.fillStyle = "rgba(255,255,255,0.035)";
+  for (let y = Math.floor(t0); y <= t1; y++) { const a = X(y + 0.52), b = X(y + 0.66); if (b > 0 && a < W) x.fillRect(a, top, Math.max(b - a, 1), base - top); }
+  // year ticks
+  const step = S.win <= 30 ? 2 : S.win <= 80 ? 5 : 20;
+  x.font = "10px JetBrains Mono, monospace"; x.textBaseline = "top"; x.textAlign = "center";
+  for (let y = Math.ceil(t0 / step) * step; y <= t1; y += step) { const px = X(y); x.fillStyle = "rgba(150,190,230,0.10)"; x.fillRect(px, top, 1, base - top); x.fillStyle = "#6f7d8f"; x.fillText(String(y), px, 4); }
+  // predicted flares (schematic)
+  const fl = M.flares.filter(f => f.tOut > t0 - 1 && f.tOut < t1 + 1);
+  x.beginPath();
+  for (let i = 0; i <= W; i++) { const t = t0 + i / W * (t1 - t0); let L = 0; for (const f of fl) L += flareShape(t - f.tOut); const y = base - Math.min(L, 1.3) * amp; i ? x.lineTo(i, y) : x.moveTo(i, y); }
+  x.lineTo(W, base); x.lineTo(0, base); x.closePath();
+  const gr = x.createLinearGradient(0, top, 0, base); gr.addColorStop(0, "rgba(124,198,234,0.35)"); gr.addColorStop(1, "rgba(124,198,234,0.02)");
+  x.fillStyle = gr; x.fill();
+  x.beginPath();
+  for (let i = 0; i <= W; i++) { const t = t0 + i / W * (t1 - t0); let L = 0; for (const f of fl) L += flareShape(t - f.tOut); const y = base - Math.min(L, 1.3) * amp; i ? x.lineTo(i, y) : x.moveTo(i, y); }
+  x.strokeStyle = "#7cc6ea"; x.lineWidth = 1.4; x.stroke();
+  for (const f of fl) {
+    const px = X(f.tOut);
+    if (f.src === "ext") { x.fillStyle = "rgba(124,198,234,0.5)"; x.fillRect(px - 0.5, base - amp - 4, 1, 3); }
+    lcHits.push({ x: px, y: base - amp, title: (M.key === "B" ? "Disk crossing, lab scenario: " : f.src === "pub" ? "Predicted flare (Dey et al. 2018): " : "Flare, extrapolated past the paper's table: ") + dateOf(f.tOut),
+      text: M.key === "A" ? `Impact ${dateOf(f.t)} at ${fmtInt(f.R)} AU; the bubble needs ${fmtDur(f.delay)} to turn see-through.` : `Crossing at ${fmtInt(f.R)} AU. No delay model in this scenario.` });
+  }
+  // residual connectors (100-million mode)
+  if (M.key === "B") {
+    x.strokeStyle = "rgba(241,167,94,0.75)"; x.fillStyle = "#f1a75e"; x.lineWidth = 1; x.textAlign = "center";
+    for (const r of M.resid) { if (r.o < t0 || r.o > t1) continue; const a = X(r.o), b = X(r.o + r.d), y = top + 18; x.beginPath(); x.moveTo(a, y); x.lineTo(b, y); x.stroke(); x.fillRect(b - 1, y - 3, 2, 6);
+      if (Math.abs(b - a) > 26) x.fillText((r.d > 0 ? "+" : "−") + Math.abs(r.d).toFixed(1) + " yr", (a + b) / 2, y + 3); }
+  }
+  // observed outbursts
+  for (const o of OBS) {
+    if (o < t0 || o > t1) continue; const px = X(o);
+    x.fillStyle = "rgba(241,167,94,0.35)"; x.fillRect(px - 0.5, top + 6, 1, base - top - 6);
+    x.fillStyle = "#f1a75e"; x.beginPath(); x.moveTo(px - 5, top + 2); x.lineTo(px + 5, top + 2); x.lineTo(px, top + 10); x.closePath(); x.fill();
+    const r = M.resid.find(q => q.o === o);
+    lcHits.push({ x: px, y: top + 6, title: "Observed outburst: " + dateOf(o), text: o === 2019.569 ? "Seen by Spitzer while OJ 287 was behind the Sun for ground telescopes; within 4 hours of the 18-billion model's prediction." : `Model ${M.key === "A" ? "18 billion" : "100 million"}: nearest flare ${r.d >= 0 ? "+" : "−"}${fmtDur(Math.abs(r.d))}.` });
+  }
+  // claims and disputed dates
+  for (const c of CLAIMS) {
+    if (c.t < t0 || c.t > t1) continue; const px = X(c.t), y = top + 30;
+    x.fillStyle = c.kind === "claim" ? "#b9a2ff" : "#8d9aab";
+    if (c.kind === "claim") { x.beginPath(); x.moveTo(px, y - 5); x.lineTo(px + 5, y); x.lineTo(px, y + 5); x.lineTo(px - 5, y); x.closePath(); x.fill(); }
+    else { x.strokeStyle = "#8d9aab"; x.lineWidth = 1.6; x.beginPath(); x.moveTo(px - 4, y - 4); x.lineTo(px + 4, y + 4); x.moveTo(px + 4, y - 4); x.lineTo(px - 4, y + 4); x.stroke(); }
+    lcHits.push({ x: px, y, title: c.title, text: c.text });
+  }
+  // playhead
+  const ph = X(S.t);
+  x.fillStyle = "#dce5ee"; x.fillRect(ph - 0.75, top - 2, 1.5, base - top + 4);
+  x.beginPath(); x.moveTo(ph - 4, top - 4); x.lineTo(ph + 4, top - 4); x.lineTo(ph, top + 2); x.closePath(); x.fill();
+  x.strokeStyle = "rgba(150,190,230,0.25)"; x.lineWidth = 1; x.beginPath(); x.moveTo(0, base + 0.5); x.lineTo(W, base + 0.5); x.stroke();
+}
+let lcDrag = null;
+lc.addEventListener("pointerdown", e => { lc.setPointerCapture(e.pointerId); lcDrag = { x: e.clientX, t: S.t, moved: false }; });
+lc.addEventListener("pointermove", e => {
+  const r = lc.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
+  if (lcDrag) { const dx = e.clientX - lcDrag.x; if (Math.abs(dx) > 3) lcDrag.moved = true; if (lcDrag.moved) { jumpTo(lcDrag.t - dx / lcW * S.win); } hideTip(); return; }
+  let best = null, bd = 9; for (const h of lcHits) { const d = Math.hypot(h.x - mx, (h.y - my) * 0.5); if (d < bd) { bd = d; best = h; } }
+  best ? showTip(best, e.clientX, r.top) : hideTip();
+});
+lc.addEventListener("pointerup", e => {
+  if (lcDrag && !lcDrag.moved) { const r = lc.getBoundingClientRect(), mx = e.clientX - r.left; jumpTo(S.t - S.win * 0.62 + mx / lcW * S.win); }
+  lcDrag = null;
+});
+lc.addEventListener("pointerleave", hideTip);
+lc.addEventListener("wheel", e => { e.preventDefault(); S.win = clamp(S.win * Math.exp(e.deltaY * 0.0015), 12, 300); syncWin(); }, { passive: false });
+const tip = $("tip");
+function showTip(h, cx, top) { tip.hidden = false; tip.innerHTML = ""; const b = document.createElement("b"); b.textContent = h.title; const d = document.createElement("div"); d.textContent = h.text; tip.append(b, d);
+  const w = tip.offsetWidth; tip.style.left = clamp(cx - w / 2, 8, innerWidth - w - 8) + "px"; tip.style.top = (top - tip.offsetHeight - 8) + "px"; }
+function hideTip() { tip.hidden = true; }
+function syncWin() { document.querySelectorAll(".winsel button").forEach(b => b.setAttribute("aria-pressed", Math.abs(+b.dataset.win - S.win) < 0.5 ? "true" : "false")); }
+
+// ================================================================ UI wiring
+const speedEl = $("speed");
+const speedFromSlider = v => 0.004 * Math.pow(1250, v / 1000);
+function showSpeed() { const s = S.speed; $("speedOut").textContent = s < 0.1 ? (s * 365.25).toFixed(s * 365.25 < 10 ? 1 : 0) + " days/s" : s.toFixed(2) + " yr/s"; }
+speedEl.addEventListener("input", () => { S.speed = speedFromSlider(+speedEl.value); showSpeed(); });
+S.speed = speedFromSlider(+speedEl.value); showSpeed();
+function setPlaying(p) { S.playing = p; $("bPlay").setAttribute("aria-label", p ? "Pause" : "Play"); $("playIcon").innerHTML = p ? '<path d="M4 2h3v12H4zM9 2h3v12H9z"/>' : '<path d="M4 2l10 6-10 6z"/>'; }
+$("bPlay").addEventListener("click", () => setPlaying(!S.playing));
+function stepCrossing(dir) {
+  if (dir > 0) { const nx = M.X.find(x => x.t > S.t + 0.003); if (nx) jumpTo(nx.t - 0.04); }
+  else { const pv = M.X.filter(x => x.t < S.t - 0.06).pop(); if (pv) jumpTo(pv.t - 0.04); }
+}
+$("bNext").addEventListener("click", () => stepCrossing(1));
+$("bPrev").addEventListener("click", () => stepCrossing(-1));
+document.querySelectorAll(".winsel button").forEach(b => b.addEventListener("click", () => { S.win = +b.dataset.win; syncWin(); }));
+document.querySelectorAll(".seg button").forEach(b => b.addEventListener("click", () => { if (b.dataset.model !== S.model) applyModel(b.dataset.model, true); }));
+document.querySelectorAll(".tabs button").forEach(b => b.addEventListener("click", () => {
+  document.querySelectorAll(".tabs button").forEach(x => x.setAttribute("aria-selected", x === b ? "true" : "false"));
+  document.querySelectorAll(".pane").forEach(p => p.hidden = p.dataset.pane !== b.dataset.tab);
+}));
+document.querySelectorAll("#views .vbtn").forEach(b => b.addEventListener("click", () => { setView(b.dataset.view); closeSheetOnPhone(); }));
+function setToggle(k, v) {
+  S[k] = v; const el = document.querySelector(`.sw[data-k="${k}"]`); if (el) el.setAttribute("aria-checked", v ? "true" : "false");
+  if (k === "jet") jets.forEach(j => j.visible = v);
+  if (k === "stars") { if (stars) stars.visible = v; glowSphere.visible = v; }
+  if (k === "trail") { trail.visible = v; trailGhost.visible = v; }
+  if (k === "ellipse") { ell.visible = v; ellGhost.visible = v; nodes.forEach(n => n.visible = v); }
+  if (k === "rings") ringGroup.visible = v;
+  if (k === "labels") labelsEl.style.display = v ? "" : "none";
+}
+document.querySelectorAll(".sw").forEach(b => b.addEventListener("click", () => setToggle(b.dataset.k, b.getAttribute("aria-checked") !== "true")));
+document.querySelectorAll(".minis").forEach(g => g.querySelectorAll("button").forEach(b => b.addEventListener("click", () => {
+  g.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b ? "true" : "false"));
+  const k = g.dataset.k, v = b.dataset.v; S[k] = v;
+  if (k === "palette") diskMat.uniforms.uPal.value = v === "lab" ? 1 : 0;
+  if (k === "boost") diskMat.uniforms.uBoost.value = v === "boost" ? 1 : 0;
+  if (k === "quality") applyQuality();
+})));
+$("expo").addEventListener("input", e => { S.exposure = Math.pow(8, (e.target.value - 500) / 500); });
+$("kReset").addEventListener("click", resetClocks);
+const panel = $("panel");
+$("btnPanel").addEventListener("click", () => { const o = !panel.classList.contains("open"); panel.classList.toggle("open", o); $("btnPanel").setAttribute("aria-pressed", o ? "true" : "false"); });
+$("sheetClose").addEventListener("click", () => { panel.classList.remove("open"); $("btnPanel").setAttribute("aria-pressed", "false"); });
+function closeSheetOnPhone() { if (innerWidth < 900) { panel.classList.remove("open"); $("btnPanel").setAttribute("aria-pressed", "false"); } }
+addEventListener("keydown", e => {
+  if (e.target.tagName === "INPUT") return;
+  if (e.code === "Space") { e.preventDefault(); setPlaying(!S.playing); }
+  else if (e.key === "ArrowRight") stepCrossing(1);
+  else if (e.key === "ArrowLeft") stepCrossing(-1);
+  else if (e.key === "m" || e.key === "M") applyModel(S.model === "A" ? "B" : "A", true);
+  else if (e.key >= "1" && e.key <= "6") setView(["overview", "edge", "earth", "follow", "primary", "impact"][+e.key - 1]);
+});
+controls.addEventListener("start", () => { fly = null; if (S.view !== "follow") S.view = "free"; document.querySelectorAll("#views .vbtn").forEach(b => b.setAttribute("aria-pressed", b.dataset.view === S.view ? "true" : "false")); });
+
+// ================================================================ quality and resize
+function applyQuality() {
+  const q = QUALITY[S.quality];
+  const dpr = Math.min(devicePixelRatio || 1, q.dpr);
+  renderer.setPixelRatio(dpr); composer.setPixelRatio(dpr);
+  composer.renderTarget1.samples = q.samples; composer.renderTarget2.samples = q.samples; composer.renderTarget1.dispose(); composer.renderTarget2.dispose();
+  bloom.enabled = q.bloom;
+  jetU("uSteps", q.jetSteps);
+  buildStars(q.stars);
+  resize();
+}
+function resize() {
+  const w = innerWidth, h = innerHeight;
+  renderer.setSize(w, h, false); composer.setSize(w, h);
+  const q = QUALITY[S.quality]; bloom.setSize(Math.round(w * q.bloomScale), Math.round(h * q.bloomScale));
+  // centre the scene in the part of the screen the rail and the dock leave free
+  const rail = w >= 900 ? 348 : 0, dockH = document.querySelector(".dock").offsetHeight, topH = w >= 900 ? 60 : 110;
+  camera.setViewOffset(w, h, rail / 2, (dockH - topH) / 2, w, h);
+  trailMat.resolution.set(w, h); trailGhost.material.resolution.set(w, h);
+  starMat.uniforms.uPx.value = renderer.getPixelRatio();
+  lcResize();
+}
+addEventListener("resize", resize);
+
+// ================================================================ HUD
+let hudT = 0;
+function updateHUD(o, v) {
+  $("hDate").textContent = dateOf(S.t);
+  $("hSep").textContent = fmtInt(o.r) + " AU";
+  $("hSepSub").textContent = (o.r / LD).toFixed(1) + " light-days";
+  $("hSpd").textContent = (v * 100).toFixed(1) + "% of c";
+  $("hSpdSub").textContent = fmtInt(v * 299792) + " km/s";
+  const nx = M.X.find(x => x.t > S.t), nf = M.flares.find(x => x.tOut > S.t);
+  if (nx) { $("hNext").textContent = "in " + fmtDur(nx.t - S.t); $("hNextSub").textContent = fmtInt(nx.R) + " AU out · " + (nx.up ? "upward" : "downward"); }
+  $("cNext").classList.toggle("hot", !!nx && nx.t - S.t < 0.08);
+  if (nf) { $("hFlare").textContent = "in " + fmtDur(nf.tOut - S.t); $("hFlareSub").textContent = dateOf(nf.tOut) + (M.key === "A" ? (nf.src === "pub" ? " · paper" : " · extrapolated") : " · scenario"); }
+  const recent = M.flares.filter(x => Math.abs(S.t - x.tOut) < 0.12).length > 0;
+  $("cFlare").classList.toggle("hot", recent);
+  // clocks
+  $("kE").textContent = (clock.e >= 0 ? "" : "−") + Math.abs(clock.e).toFixed(3) + " yr";
+  $("kH").textContent = (clock.h >= 0 ? "" : "−") + Math.abs(clock.h).toFixed(3) + " yr";
+  $("kR").textContent = (clock.r >= 0 ? "" : "−") + Math.abs(clock.r).toFixed(3) + " yr";
+  const k = rateAt(M, S.t);
+  $("kRate").innerHTML = `Rider's clock right now: <b>${k.toFixed(4)}×</b> host time · ${((1 - k) * 100).toFixed(2)}% slow`;
+  $("kBar").style.width = clamp((1 - k) / 0.12 * 100, 0, 100) + "%";
+}
+
+// ================================================================ main loop
+let last = performance.now(), fpsAcc = 0, fpsN = 0, fpsShow = 0, booted = false, autoE = 1;
+const camRel = new THREE.Vector3();
+function frame(now) {
+  requestAnimationFrame(frame);
+  const dtw = Math.min((now - last) / 1000, 0.1); last = now;
+  // time
+  let sp = S.speed;
+  if (S.slowmo) { const nx = M.X.find(x => x.t > S.t - 0.03); if (nx) { const d = Math.abs(nx.t - S.t); sp = Math.min(sp, lerp(0.02, sp, smooth(0.008, 0.05, d))); } }
+  if (S.playing) { const t0 = S.t; S.t += sp * dtw; if (S.t > 2150) S.t = 1880; advanceClocks(t0, S.t); diskT += dtw * Math.min(sp / ONE_Z, 2.5 / (M.omK * Math.pow(M.rin / 1000, -1.5))); }
+  const o = orbitAt(M, S.t);
+  posOf(o.theta, o.r, secPos);
+  const v = Math.sqrt(Math.max(M.rgT * (2 / o.r - 1 / o.a), 0));
+  secondary.position.copy(secPos); secGlow.position.copy(secPos); secRing.position.copy(secPos);
+  // camera
+  if (fly) {
+    const k = clamp((now - fly.t0) / fly.dur, 0, 1), e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+    if (S.follow) fly.tt.copy(secPos), fly.tp.copy(secPos).add(camRel.set(0.7, 0.45, 0.9).normalize().multiplyScalar(M.peri / 1000 * 0.9));
+    controls.target.lerpVectors(fly.ft, fly.tt, e);
+    // interpolate the distance logarithmically so big zooms feel even
+    const d0 = fly.fp.distanceTo(fly.ft), d1 = fly.tp.distanceTo(fly.tt), dir0 = fly.fp.clone().sub(fly.ft).normalize(), dir1 = fly.tp.clone().sub(fly.tt).normalize();
+    const d = Math.exp(lerp(Math.log(d0), Math.log(d1), e)), dir = dir0.lerp(dir1, e).normalize();
+    camera.position.copy(controls.target).addScaledVector(dir, d);
+    if (k >= 1) fly = null;
+  } else if (S.follow) {
+    tmpV.copy(secPos).sub(lastSec); controls.target.add(tmpV); camera.position.add(tmpV);
+  }
+  lastSec.copy(secPos);
+  controls.update();
+  // scene updates
+  if (S.trail) updateTrail();
+  if (S.ellipse) updateEllipse(o);
+  updateBubbles();
+  const pulse = M.X.find(x => Math.abs(x.t - S.t) < 0.06);
+  nodes.forEach((n, i) => { n.material.opacity = 0.45 + (pulse && (Math.round(Math.atan2(pulse.pos.y, pulse.pos.x) / PI) !== 0) === (i === 1) ? 0.5 : 0); });
+  diskMat.uniforms.uDT.value = diskT; diskMat.uniforms.uCam.value.copy(camera.position);
+  jetU("uCam", camera.position); jetU("uTime", now / 1000);
+    // eye-like adaptation: brighten when looking at cooler, fainter gas (partial, so the hot inner disk still reads as hotter)
+  const rT = Math.max(Math.hypot(controls.target.x, controls.target.z) * 1000, M.peri * 0.9);
+  const want = S.autoExpo ? clamp(Math.pow(M.Tref / Math.max(Tdisk(M, rT), 300), 2.4), 1, 60) : 1;
+  autoE = Math.exp(lerp(Math.log(autoE), Math.log(want), 1 - Math.exp(-dtw * 2.5)));
+  outPass.uniforms.uExpo.value = S.exposure * autoE;
+  // the secondary marker: constant screen size, fades when you're close enough to see the hole itself
+  const camD = camera.position.distanceTo(secPos), ppu = pxPerUnitAt(camD);
+  const holePx = M.rs2 / 1000 * ppu;
+  secGlow.material.opacity = clamp(1.2 - holePx / 30, 0.15, 1);
+  secRing.material.opacity = clamp(1 - holePx / 12, 0, 0.9);
+  // size rings face the camera
+  if (S.rings) {
+    ringGroup.quaternion.copy(camera.quaternion);
+    const pp = pxPerUnitAt(camera.position.length());
+    for (const R of RINGS) { const s = R.au / 1000; R.line.scale.setScalar(s); const px = s * pp; R.line.visible = px > 2 && px < innerHeight * 4; tmpV.set(0, s, 0).applyQuaternion(camera.quaternion); placeLabel(R.lbl, tmpV, S.labels && px > 16 && px < innerHeight * 0.9); }
+  } else for (const R of RINGS) R.lbl.style.display = "none";
+  // labels
+  if (S.labels) {
+    placeLabel(L1, tmpV.set(0, M.rp1 / 1000 * 1.1, 0), !S.rings);
+    placeLabel(L2, secPos, true, true);
+    placeLabel(LE, tmpV.set(0, M.apo / 1000 * 1.35, 0), S.jet);
+  }
+  composer.render();
+  if (!booted) { booted = true; $("boot").classList.add("done"); }
+  // HUD at ~12 Hz
+  hudT += dtw; if (hudT > 0.08) { hudT = 0; updateHUD(o, v); }
+  drawLC();
+  fpsAcc += dtw; fpsN++; if (fpsAcc > 0.5) { fpsShow = fpsN / fpsAcc; fpsAcc = 0; fpsN = 0; $("stats").textContent = Math.round(fpsShow) + " fps · " + S.quality; }
+}
+
+// ================================================================ start
+applyQuality();
+applyModel("A", false);
+updateTrail();
+camera.position.set(0.62, 0.48, 0.95).normalize().multiplyScalar(M.apo / 1000 * 2.3);
+controls.target.set(0, 0, 0);
+setView("overview");
+syncWin();
+bootMsg("Starting…");
+requestAnimationFrame(t => { last = t; frame(t); });
+window.__oj = { S, MODELS, jumpTo, setView, applyModel, setToggle };
+}
+</script>
