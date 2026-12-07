@@ -142,6 +142,22 @@ ul.rv li{margin-bottom:5px;font-size:13px}
 .boot-name{font-family:var(--f-display);font-weight:700;letter-spacing:.08em;text-transform:uppercase;font-size:14px}
 .boot-msg{font-family:var(--f-mono);font-size:11.5px;color:var(--muted);min-height:1.4em;max-width:320px}
 .sheet-close{display:none}
+.cu-bar{position:fixed;z-index:31;top:calc(12px + env(safe-area-inset-top,0px));left:50%;transform:translateX(calc(-50% - var(--rail) / 2));display:flex;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--line-strong);border-radius:12px;padding:5px 5px 5px 12px;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);max-width:calc(100vw - var(--rail) - 380px)}
+.cu-bar span{font-family:var(--f-mono);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cu-bar span b{font-family:var(--f-display);font-weight:600;font-size:13px;letter-spacing:.03em;color:var(--warm);margin-right:6px}
+.cu-bar button{border:0;cursor:pointer;background:var(--accent);color:var(--accent-ink);border-radius:9px;padding:7px 11px;font-family:var(--f-display);font-weight:600;font-size:12.5px;white-space:nowrap}
+.cu-card{position:fixed;z-index:24;left:max(14px,env(safe-area-inset-left,0px));bottom:calc(var(--dock-h) + 8px + env(safe-area-inset-bottom,0px));width:min(372px,calc(100vw - 28px));background:rgba(4,6,11,.78);border:1px solid var(--line-strong);border-radius:14px;padding:12px 12px 10px;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.cu-phase{font-family:var(--f-display);font-weight:600;font-size:19px;letter-spacing:.02em;line-height:1.1}
+.cu-phase.flare{color:var(--warm)}
+.cu-text{font-size:12.5px;color:#c3cfdb;margin:5px 0 9px;min-height:3.9em}
+.cu-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px 8px;margin-bottom:8px}
+.cu-grid div label{display:block;font-size:10.5px;color:var(--muted);white-space:nowrap}
+.cu-grid div b{display:block;font-family:var(--f-mono);font-weight:500;font-size:12.5px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.cu-chart{position:relative;height:104px;border-top:1px solid var(--line);margin:0 -2px}
+#cuc{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:ew-resize}
+.cu-note{font-size:11px;color:var(--muted);margin-top:4px}
+.watch{pointer-events:auto;margin-top:5px;border:1px solid rgba(124,198,234,.45);background:rgba(124,198,234,.12);color:var(--accent);border-radius:7px;padding:3px 7px;font-family:var(--f-mono);font-size:10.5px;cursor:pointer}
+body.cu .hud-grid{display:none}
 @media (prefers-reduced-motion:reduce){.boot-ring{animation:none}}
 @media (max-width:899px){
   :root{--rail:0px}
@@ -163,6 +179,19 @@ ul.rv li{margin-bottom:5px;font-size:13px}
   .sheet-close{display:grid;position:absolute;right:10px;top:6px;width:34px;height:34px;border:0;background:none;cursor:pointer;place-items:center}
   .sheet-close svg{width:16px;height:16px;stroke:var(--fg);stroke-width:2;fill:none}
   .tabs{padding-right:48px}
+  .cu-bar{top:calc(116px + env(safe-area-inset-top,0px));left:14px;right:14px;transform:none;max-width:none}
+  .cu-bar span{flex:1}
+  .cu-card{padding:8px 10px 6px}
+  .cu-phase{font-size:15px}
+  .cu-text{display:none}
+  .cu-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:3px 6px;margin:4px 0}
+  .cu-grid div label{font-size:9.5px}
+  .cu-grid div b{font-size:11.5px}
+  .cu-chart{height:62px}
+  body.cu .hud{display:none}
+  body.cu .winsel{display:none}
+  .cu-note{display:none}
+  body.cu .stats{display:none}
 }
 @media (min-width:900px){#btnPanel{display:none}}
 </style>
@@ -189,7 +218,7 @@ ul.rv li{margin-bottom:5px;font-size:13px}
   <div class="hud-grid">
     <div class="card"><label>Separation</label><b id="hSep">—</b><small id="hSepSub">—</small></div>
     <div class="card"><label>Secondary's speed</label><b id="hSpd">—</b><small id="hSpdSub">—</small></div>
-    <div class="card" id="cNext"><label>Next disk crossing</label><b id="hNext">—</b><small id="hNextSub">—</small></div>
+    <div class="card" id="cNext"><label>Next disk crossing</label><b id="hNext">—</b><small id="hNextSub">—</small><button class="watch" id="bWatch">Watch up close ▸</button></div>
     <div class="card" id="cFlare"><label>Next flare on Earth</label><b id="hFlare">—</b><small id="hFlareSub">—</small></div>
   </div>
 </div>
@@ -207,6 +236,22 @@ ul.rv li{margin-bottom:5px;font-size:13px}
   <div class="strip"><canvas id="lc" aria-label="Light curve: observed outbursts and the selected model's predicted flares. Drag to move through time."></canvas></div>
 </section>
 <div class="tip" id="tip" hidden></div>
+
+<div class="cu-bar" id="cuBar" hidden><span id="cuTitle"><b>Impact close-up</b></span><button id="cuBack">Back to the orbit</button></div>
+<section class="cu-card" id="cuCard" hidden aria-label="Impact close-up">
+  <div class="cu-phase" id="cuPhase">—</div>
+  <div class="cu-text" id="cuText">—</div>
+  <div class="cu-grid">
+    <div><label>Since impact</label><b id="cuSince">—</b></div>
+    <div><label>Bubble radius</label><b id="cuRad">—</b></div>
+    <div><label>Optical depth τ</label><b id="cuTau">—</b></div>
+    <div><label>Gas temperature</label><b id="cuTemp">—</b></div>
+    <div><label>Impact speed</label><b id="cuV">—</b></div>
+    <div><label>Disk here</label><b id="cuDisk">—</b></div>
+  </div>
+  <div class="cu-chart"><canvas id="cuc" aria-label="Optical depth and brightness of the bubbles over time. Drag to scrub."></canvas></div>
+  <div class="cu-note" id="cuNote">—</div>
+</section>
 
 <aside class="panel" id="panel" aria-label="Controls">
   <button class="sheet-close" id="sheetClose" aria-label="Close controls"><svg viewBox="0 0 16 16"><path d="M3 3l10 10M13 3L3 13"/></svg></button>
@@ -233,7 +278,7 @@ ul.rv li{margin-bottom:5px;font-size:13px}
       <button class="vbtn" data-view="earth">Down the jet<small>roughly Earth's view</small></button>
       <button class="vbtn" data-view="follow">Ride along<small>follow the secondary</small></button>
       <button class="vbtn" data-view="primary">The primary<small>with size rings</small></button>
-      <button class="vbtn" data-view="impact">Next impact<small>watch it punch through</small></button>
+      <button class="vbtn" data-view="impact">Impact close-up<small>punch-through and the flare</small></button>
     </div>
     <h3>Show</h3>
     <div class="row"><label>Orbit trail<small>the last several orbits: precession draws a rosette</small></label><button class="sw" role="switch" data-k="trail" aria-checked="true" aria-label="Orbit trail"></button></div>
@@ -250,7 +295,7 @@ ul.rv li{margin-bottom:5px;font-size:13px}
     <div class="row"><label for="expo">Exposure</label><input type="range" id="expo" min="0" max="1000" value="500" style="max-width:150px"></div>
     <h3>Quality</h3>
     <div class="row"><label>Rendering<small>High is the full version; pull back only if it stutters</small></label><div class="minis" data-k="quality"><button data-v="high" aria-pressed="true">High</button><button data-v="medium" aria-pressed="false">Medium</button><button data-v="low" aria-pressed="false">Low</button></div></div>
-    <p class="note" style="margin-top:10px">Keys: Space pause · ← → previous/next crossing · M switch model · 1–6 camera views.</p>
+    <p class="note" style="margin-top:10px">Keys: Space pause · ← → previous/next crossing · M switch model · I impact close-up · 1–6 camera views · Esc back to the orbit.</p>
   </div>
 
   <div class="pane" data-pane="clocks" hidden>
@@ -276,14 +321,16 @@ ul.rv li{margin-bottom:5px;font-size:13px}
       <li>18-billion model: every predicted flare is the paper's own (1886–2056). The 3D orbit is fitted to the paper's impact times and distances: within 9 days rms, 4% in distance.</li>
       <li>Disk temperatures from thin-disk theory with each camp's accretion rate (0.08 and 0.13 Eddington); colour is the blackbody colour; glow ∝ T⁴; Doppler beaming and gravitational redshift of the orbiting gas.</li>
       <li>Speeds, separations and the rider's clock from the orbit; the 1.306 stretch from the redshift.</li>
+      <li>Impact close-up (Valtonen et al. 2019): a disk 340 AU thick; impact speed √(v_orbit² + v_disk²); starting bubble radius 3.73 (c/v)^1.19 AU (13 AU at closest approach, 47 AU at the far end); gas heated to 1–2 million K; optical depth falling as radius^−7/4, so the bubble must swell about 8× (near) to 18× (far) before light escapes; the flare times are the paper's; afterwards the bubbles expand at twice the impact speed and the flare fades as radius^−5/2.</li>
     </ul>
     <h3>Simplified or illustrative</h3>
     <ul class="rv">
       <li>The orbit is a precessing ellipse, not the paper's full relativistic orbit. Light travel across the orbit (up to ~100 light-days) is ignored.</li>
-      <li>The tilt of the orbit to the disk (70° here), the jet's exact direction, and the bubble sizes are illustrative. The disk is drawn infinitely thin, and the Blender texture's filaments are a look, not data.</li>
+      <li>The tilt of the orbit to the disk (70° here) and the jet's exact direction are illustrative. In the orbit view the disk is drawn infinitely thin; the close-up gives it its real thickness. The Blender texture's filaments and the bubbles' turbulence are a look, not data.</li>
+      <li>Between impact and transparency the bubbles grow along a smooth curve pinned to the paper's start and end sizes and its delay. The disk's interior heats up with depth by a simple rule matched to the paper's mid-plane temperatures (about 20× the surface). The gas density off the impact sites (n ∝ r^−0.37) and the optical depth between the two published points are interpolated.</li>
       <li>No light bending in this view; the lensed flyby is planned as its own step.</li>
       <li>Flare shapes on the strip are schematic (same height for all). Beyond 2056 and before 1886, flare times use a delay law fitted to the paper's table.</li>
-      <li>100-million mode: the low-mass camp published no orbit. The lab keeps the 12.06-year period, eccentricity and the 1 : 122 mass ratio, and asks what the impact picture would predict. Its authors favour other explanations (jet changes, disk changes).</li>
+      <li>100-million mode: the low-mass camp published no orbit. The lab keeps the 12.06-year period, eccentricity and the 1 : 122 mass ratio, and asks what the impact picture would predict. Its authors favour other explanations (jet changes, disk changes). Its close-up borrows the 18-billion bubble physics, with the disk as thin relative to its radius as in that model, the starting bubble scaled to the lighter secondary (mass^2/3), and no delay.</li>
     </ul>
     <h3>The 2022 dispute</h3>
     <p>The 18-billion model put the 2022 impact flare at 2022.548 (late July), inside the yearly gap when OJ 287 is too close to the Sun to observe. An October 2022 date from an early draft was tested by Komossa et al. (2023) and nothing appeared; they also found the disk far too faint for the big mass. Valtonen (2024) replied that the flare was never expected to be visible, and a 2026 study reads the October 2022 activity as a tidal flare that fits the big mass. Unsettled.</p>
@@ -297,7 +344,7 @@ ul.rv li{margin-bottom:5px;font-size:13px}
       <a href="https://arxiv.org/abs/2405.08627">Valtonen et al. 2024: 12-hour flare, Nov 12 2021 (secondary's jet?)</a>
     </div>
     <h3>Coming next</h3>
-    <p class="note">Impact close-up (the bubbles turning transparent as the flare rises), then a lensed cinematic flyby handed to the lensing renderer.</p>
+    <p class="note">A lensed cinematic flyby, handed to the lensing renderer.</p>
   </div>
 </aside>
 
@@ -420,6 +467,30 @@ function derive(m) {
       else { x.tOut = x.t + 0.3515 * Math.pow(x.R / 1e4, 3.121); x.src = "ext"; }
     } else { x.tOut = x.t; x.src = "lab"; }
     x.delay = x.tOut - x.t;
+    // impact physics (Valtonen et al. 2019). Speeds are physical (host frame), times and rates are on the Earth calendar.
+    const o = orbitAt(m, x.t), pA = posOf(orbitAt(m, x.t - 1e-4).theta, orbitAt(m, x.t - 1e-4).r, new THREE.Vector3()), pB = posOf(orbitAt(m, x.t + 1e-4).theta, orbitAt(m, x.t + 1e-4).r, new THREE.Vector3());
+    x.dir = pB.sub(pA).normalize();
+    x.vSec = Math.sqrt(m.rgT * (2 / x.R - 1 / o.a));
+    x.vK = Math.sqrt(m.rg1 / x.R);
+    x.vRel = Math.sqrt(x.vSec * x.vSec + x.vK * x.vK);
+    x.h = m.key === "A" ? 170 : 170 / 10239 * x.R;               // disk half-thickness (AU)
+    // starting bubble radius (AU). The paper's formula is for its 150-million-Sun secondary; the swept-up gas scales with the
+    // secondary's capture radius (∝ mass) as mass^(2/3), the same reasoning that gives the formula its speed dependence.
+    x.R0 = 3.73 * Math.pow(x.vRel, -1.19) * Math.cbrt(x.h / 170) * Math.pow(m.m2 / 150.13e6, 2 / 3);
+    const Rp = m.key === "A" ? 3218 : 3218 * m.peri / MODELS.A.peri;
+    x.tau0 = 38 * Math.pow(x.R / Rp, 0.835);                        // through 38 at 3218 AU and 157 at 17,595 AU
+    x.xi = Math.pow(x.tau0, 4 / 7);
+    x.Rthin = x.R0 * x.xi;                                           // radius when the optical depth reaches 1
+    const n = 3.2e14 * Math.pow(x.R / Rp, -0.37), vc = x.vRel * 2.998e10;
+    x.Teq = Math.pow(18 * n * 1.6726e-24 * vc * vc / (7 * 7.5657e-15), 0.25);
+    x.D = m.key === "A" ? Math.max(x.delay, 0.003) : 0.012;         // impact to transparency (Earth years)
+    x.tT = x.t + x.D;
+    x.rise = Math.max(2.1 / 365.25 * x.Rthin / 846, 0.0006);
+    x.vExp = 2 * x.vRel * 63241.08 / ONE_Z;                          // AU per Earth year after transparency
+    x.vY = Math.abs(x.dir.y) * x.vSec * 63241.08 / ONE_Z;            // vertical speed through the disk
+    x.cross = x.h / Math.max(x.vY, 1);                               // half the time spent inside the disk
+    x.Tsurf = Tdisk(m, x.R);
+    x.end = x.D + Math.max(8 * x.Rthin / x.vExp, 0.01);
   }
   m.X = X;
   m.flares = X.slice().sort((p, q) => p.tOut - q.tOut);
@@ -436,7 +507,7 @@ function dateOf(y) { const d = new Date((2451545 + (y - 2000) * 365.25 - 2440587
 const fmtInt = n => Math.round(n).toLocaleString("en-US");
 const fmtK = T => fmtInt(Math.round(T / 100) * 100) + " K";
 const fmtKr = (a, b) => fmtInt(Math.round(a / 100) * 100) + "–" + fmtK(b);
-function fmtDur(yr) { const a = Math.abs(yr); if (a < 1 / 24) return Math.round(a * 8766) + " h"; if (a < 0.15) return Math.round(a * 365.25) + " days"; return a.toFixed(a < 10 ? 2 : 1) + " yr"; }
+function fmtDur(yr) { const a = Math.abs(yr); if (a < 2 / 365.25) return Math.round(a * 8766) + " h"; if (a < 0.15) return Math.round(a * 365.25) + " days"; return a.toFixed(a < 10 ? 2 : 1) + " yr"; }
 function fmtMass(m) { return m >= 1e9 ? (m / 1e9).toFixed(m >= 1e10 ? 2 : 2) + " billion" : m >= 1e6 ? (m / 1e6).toFixed(m >= 1e7 ? 0 : 2) + " million" : fmtInt(m); }
 function fmtAU(a) { return a >= 100 ? fmtInt(a) + " AU" : a >= 1 ? a.toFixed(1) + " AU" : a.toFixed(3) + " AU"; }
 
@@ -477,9 +548,9 @@ const outPass = new THREE.ShaderPass({
 composer.addPass(outPass);
 
 const QUALITY = {
-  high:   { dpr: 2,    samples: 4, bloom: true,  bloomScale: 0.5,  jetSteps: 40, stars: 26000 },
-  medium: { dpr: 1.25, samples: 2, bloom: true,  bloomScale: 0.35, jetSteps: 24, stars: 15000 },
-  low:    { dpr: 1,    samples: 0, bloom: false, bloomScale: 0.25, jetSteps: 12, stars: 8000 }
+  high:   { dpr: 2,    samples: 4, bloom: true,  bloomScale: 0.5,  jetSteps: 40, stars: 26000, slabSteps: 72, bubbleSteps: 32 },
+  medium: { dpr: 1.25, samples: 2, bloom: true,  bloomScale: 0.35, jetSteps: 24, stars: 15000, slabSteps: 48, bubbleSteps: 22 },
+  low:    { dpr: 1,    samples: 0, bloom: false, bloomScale: 0.25, jetSteps: 12, stars: 8000,  slabSteps: 28, bubbleSteps: 14 }
 };
 
 // shared GLSL
@@ -530,15 +601,16 @@ function buildStars(n) {
 }
 // the glow of the host galaxy's crowded core, all around (faint)
 const glowMat = new THREE.ShaderMaterial({
+  uniforms: { uDim: { value: 1 } },
   vertexShader: `varying vec3 vD; void main(){ vD = position; vec3 d = mat3(viewMatrix) * position; gl_Position = projectionMatrix * vec4(d * 1000.0, 1.0); gl_Position.z = gl_Position.w * 0.99999; }`,
-  fragmentShader: `varying vec3 vD;
+  fragmentShader: `varying vec3 vD; uniform float uDim;
     float h3(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
     float n3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
       return mix(mix(mix(h3(i), h3(i + vec3(1,0,0)), f.x), mix(h3(i + vec3(0,1,0)), h3(i + vec3(1,1,0)), f.x), f.y),
                  mix(mix(h3(i + vec3(0,0,1)), h3(i + vec3(1,0,1)), f.x), mix(h3(i + vec3(0,1,1)), h3(i + vec3(1,1,1)), f.x), f.y), f.z); }
     void main(){ vec3 d = normalize(vD); float n = 0.5 * n3(d * 3.0) + 0.3 * n3(d * 7.0) + 0.2 * n3(d * 15.0);
       float band = exp(-pow(dot(d, normalize(vec3(0.3, 0.25, -1.0))) * 2.2, 2.0));
-      vec3 c = vec3(0.020, 0.016, 0.012) * (0.4 + n) * (0.5 + band) ; gl_FragColor = vec4(c, 1.0); }`,
+      vec3 c = vec3(0.020, 0.016, 0.012) * (0.4 + n) * (0.5 + band) * uDim; gl_FragColor = vec4(c, 1.0); }`,
   side: THREE.BackSide, depthTest: false, depthWrite: false
 });
 const glowSphere = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 24), glowMat);
@@ -576,14 +648,14 @@ const diskMat = new THREE.ShaderMaterial({
   uniforms: {
     uTex: { value: diskTex }, uTexOn: { value: 0 }, uRin: { value: 1 }, uRout: { value: 30 }, uRg: { value: 0.18 },
     uOmK: { value: 27 }, uDT: { value: 0 }, uPd: { value: 1 }, uTstar: { value: 5e4 }, uTref: { value: 1.5e4 }, uTpeak: { value: 2.5e4 },
-    uPal: { value: 0 }, uBoost: { value: 0 }, uCam: { value: new THREE.Vector3() }, uGain: { value: 1 }
+    uPal: { value: 0 }, uBoost: { value: 0 }, uCam: { value: new THREE.Vector3() }, uGain: { value: 1 }, uHole: { value: new THREE.Vector3() }, uHoleOn: { value: 0 }
   },
   vertexShader: LOGV + `varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w;
     #include <logdepthbuf_vertex>
   }`,
   fragmentShader: LOGF + BB + `
     uniform sampler2D uTex; uniform float uTexOn; uniform float uRin; uniform float uRout; uniform float uRg; uniform float uOmK; uniform float uDT; uniform float uPd;
-    uniform float uTstar; uniform float uTref; uniform float uTpeak; uniform float uPal; uniform float uBoost; uniform vec3 uCam; uniform float uGain;
+    uniform float uTstar; uniform float uTref; uniform float uTpeak; uniform float uPal; uniform float uBoost; uniform vec3 uCam; uniform float uGain; uniform vec3 uHole; uniform float uHoleOn;
     varying vec3 vW;
     vec3 tex(vec2 uv){
       vec2 uv2 = vec2(fract(uv.x + 0.5), uv.y);
@@ -627,6 +699,7 @@ const diskMat = new THREE.ShaderMaterial({
       float rinE = uRin * (1.0 + 0.10 * edge * uTexOn);
       float fade = smoothstep(rinE, rinE * 1.06, r) * (1.0 - smoothstep(0.62 * uRout, uRout, r));
       float alpha = clamp(0.62 + 0.3 * dens, 0.0, 1.0) * fade;
+      if (uHoleOn > 0.5) alpha *= smoothstep(0.7 * uHole.z, 0.95 * uHole.z, length(p.xz - uHole.xy));
       if (alpha < 0.06) discard;
       gl_FragColor = vec4(min(col * I * dens * uGain * 1.15, vec3(600.0)), alpha);
     }`,
@@ -778,43 +851,363 @@ function updateEllipse(o) {
   }
 }
 
-// ================================================================ impact bubbles
+// ================================================================ impact bubbles (Valtonen et al. 2019)
+// state of the two bubbles of one impact at Earth date t: radius (AU), optical depth, temperature, brightness (1 = flare peak)
+function bubbleState(x, t) {
+  const d = t - x.t; if (d < 0) return null;
+  const R = d < x.D ? x.R0 + (x.Rthin - x.R0) * Math.pow(d / x.D, 0.75) : x.Rthin + x.vExp * (d - x.D);
+  const tau = x.tau0 * Math.pow(R / x.R0, -1.75);
+  const dd = d - x.D;
+  const flare = dd < 0 ? Math.exp(dd / x.rise) : Math.pow(1 + x.vExp * dd / x.Rthin, -2.5);
+  const L = Math.max(flare, 0.045 * (1 - smooth(x.D * 0.9, x.D * 1.02, d)));
+  return { d, R, tau, L, T: x.Teq * x.R0 / R };
+}
+const NOISE = `float h3(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+  float n3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(mix(h3(i), h3(i + vec3(1,0,0)), f.x), mix(h3(i + vec3(0,1,0)), h3(i + vec3(1,1,0)), f.x), f.y),
+               mix(mix(h3(i + vec3(0,0,1)), h3(i + vec3(1,0,1)), f.x), mix(h3(i + vec3(0,1,1)), h3(i + vec3(1,1,1)), f.x), f.y), f.z); }
+  float fbm(vec3 p){ return 0.55 * n3(p) + 0.3 * n3(p * 2.03 + 7.1) + 0.15 * n3(p * 4.1 + 13.7); }`;
+// Volume-rendered: emission and absorption through a turbulent sphere. Thick (tau >> 1) it is a solid ball that hides
+// what's behind it; thin (tau < 1) it is a glowing, see-through cloud. Premultiplied alpha, so it really blocks the disk.
 const bubbleMat = new THREE.ShaderMaterial({
-  uniforms: { uCol: { value: new THREE.Color() }, uInt: { value: 0 } },
-  vertexShader: LOGV + `varying vec3 vN; varying vec3 vV; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vN = normalize(mat3(modelMatrix) * normal); vV = normalize(cameraPosition - w.xyz); gl_Position = projectionMatrix * viewMatrix * w;
+  uniforms: { uC: { value: new THREE.Vector3() }, uR: { value: 1 }, uTau: { value: 1 }, uS: { value: new THREE.Vector3() }, uSeed: { value: 0 }, uTime: { value: 0 }, uSteps: { value: 28 } },
+  vertexShader: LOGV + `varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w;
     #include <logdepthbuf_vertex>
   }`,
-  fragmentShader: LOGF + `uniform vec3 uCol; uniform float uInt; varying vec3 vN; varying vec3 vV;
+  fragmentShader: LOGF + NOISE + `uniform vec3 uC; uniform float uR; uniform float uTau; uniform vec3 uS; uniform float uSeed; uniform float uTime; uniform float uSteps; varying vec3 vW;
     void main(){
       #include <logdepthbuf_fragment>
-      float f = 1.0 - abs(dot(normalize(vN), normalize(vV))); float k = 0.3 + 0.7 * pow(f, 1.5); gl_FragColor = vec4(uCol * uInt * k, 1.0); }`,
-  transparent: true, depthWrite: false, blending: THREE.AdditiveBlending
+      vec3 ro = cameraPosition, rd = normalize(vW - ro);
+      vec3 oc = ro - uC; float b = dot(oc, rd), c = dot(oc, oc) - uR * uR, disc = b * b - c;
+      if (disc <= 0.0) discard;
+      float q = sqrt(disc), t0 = max(-b - q, 0.0), t1 = -b + q;
+      if (t1 <= 0.0) discard;
+      float ds = (t1 - t0) / uSteps, kap = uTau / uR;
+      float mu = sqrt(max(1.0 - (c + uR * uR - b * b) / (uR * uR), 0.0));
+      float limb = mix(1.0, 0.3 + 0.7 * mu, clamp(uTau / 6.0, 0.0, 1.0));
+      float jit = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453);
+      vec3 col = vec3(0.0); float Tr = 1.0;
+      for (int i = 0; i < 48; i++){
+        if (float(i) >= uSteps) break;
+        vec3 p = (ro + rd * (t0 + (float(i) + jit) * ds) - uC) / uR;
+        float r = length(p);
+        float dens = (1.0 - smoothstep(0.78, 1.0, r)) * (0.35 + 1.3 * fbm(p * 2.4 + uSeed + vec3(0.0, uTime * 0.04, 0.0)));
+        float dt = kap * dens * ds;
+        float a = 1.0 - exp(-dt);
+        col += Tr * uS * a * (0.6 + 0.8 * dens * 0.5) * limb;
+        Tr *= 1.0 - a;
+        if (Tr < 0.003) break;
+      }
+      gl_FragColor = vec4(min(col, vec3(900.0)), 1.0 - Tr);
+    }`,
+  transparent: true, depthWrite: false, side: THREE.BackSide,
+  blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor
 });
 const bubbleGeo = new THREE.SphereGeometry(1, 48, 24);
-const bubbles = Array.from({ length: 8 }, () => { const m = new THREE.Mesh(bubbleGeo, bubbleMat.clone()); m.visible = false; m.renderOrder = 3; scene.add(m); return m; });
-const flareShape = d => d < 0 ? Math.exp(d / 0.025) : Math.exp(-d / 0.14);
-const cOpaque = new THREE.Color(1.0, 0.42, 0.16), cHot = new THREE.Color(0.75, 0.85, 1.0), cTmp = new THREE.Color();
-function updateBubbles() {
-  let used = 0;
+const bubbles = Array.from({ length: 8 }, (_, i) => { const m = new THREE.Mesh(bubbleGeo, bubbleMat.clone()); m.material.uniforms.uSeed.value = i * 3.7; m.visible = false; m.frustumCulled = false; scene.add(m); return m; });
+const flareShape = d => d < 0 ? Math.exp(d / 0.025) : Math.exp(-d / 0.14);   // light-curve strip only: schematic widths so flares stay visible over decades
+const bbCol = new THREE.Color();
+function bbRGB(T, out) {   // the same blackbody approximation as the shaders, linear RGB
+  const k = clamp(T, 1000, 40000) / 100; let r, g, b;
+  if (k <= 66) { r = 1; g = clamp((99.4708 * Math.log(k) - 161.1196) / 255, 0, 1); } else { r = clamp(329.6987 * Math.pow(k - 60, -0.1332) / 255, 0, 1); g = clamp(288.1222 * Math.pow(k - 60, -0.0755) / 255, 0, 1); }
+  b = k >= 66 ? 1 : k <= 19 ? 0 : clamp((138.5177 * Math.log(k - 10) - 305.0448) / 255, 0, 1);
+  return out.setRGB(Math.pow(r, 2.2), Math.pow(g, 2.2), Math.pow(b, 2.2));
+}
+const bubbleList = [];
+function updateBubbles(now) {
+  let used = 0; bubbleList.length = 0;
+  const camUp = camera.position.y >= 0;
   for (const x of M.X) {
-    const age = S.t - x.t;
-    if (age < 0 || S.t > x.tOut + 0.9 || used > 6) continue;
-    const tau = Math.max(0.35 * x.delay, 0.012);
-    const Rmax = 0.05 * x.R / 1000;
-    const rad = Math.max(Rmax * (1 - Math.exp(-age / tau)), 1e-4);
-    const fl = flareShape(S.t - x.tOut);
-    const pre = (1 - smooth(x.tOut - 0.02, x.tOut + 0.05, S.t)) * Math.exp(-age / Math.max(x.delay * 2, 0.05));
-    const I = 0.35 * pre + 6.0 * fl * smooth(x.tOut - 0.05, x.tOut, S.t + 0.0001);
-    const heat = smooth(x.tOut - 0.04, x.tOut, S.t);
-    cTmp.copy(cOpaque).lerp(cHot, heat);
+    if (S.t < x.t || S.t > x.t + x.end || used > 6) continue;
+    const st = bubbleState(x, S.t); if (!st) continue;
+    bubbleList.push({ x, st });
+    // brightness in the disk's own units, so a bubble compares honestly with the gas around it
+    const Ld = Math.pow(x.Tsurf / M.Tref, 4) * 1.6;
+    const Sx = Ld * (2.2 + 160 * st.L);
+    bbRGB(st.T / Math.pow(Math.max(st.tau, 1), 0.25), bbCol);
+    const hk = x.h / 1000;
     for (const sgn of [1, -1]) {
       const b = bubbles[used++]; b.visible = true;
-      b.position.set(x.pos.x, sgn * rad * 0.85, x.pos.z); b.scale.setScalar(rad);
-      b.material.uniforms.uInt.value = I; b.material.uniforms.uCol.value.copy(cTmp);
+      const R = st.R / 1000;
+      b.position.set(x.pos.x, sgn * (hk * 0.85 + R * 0.8), x.pos.z); b.scale.setScalar(R * 1.02);
+      const U = b.material.uniforms;
+      U.uC.value.copy(b.position); U.uR.value = R; U.uTau.value = Math.max(st.tau, 0.02) * 2.0;
+      U.uS.value.set(bbCol.r * Sx, bbCol.g * Sx, bbCol.b * Sx); U.uTime.value = now / 1000;
+      // draw the bubble on the far side of the disk before the disk slab, the near one after it
+      b.renderOrder = (sgn > 0) === camUp ? 6 : 3.5;
     }
   }
   for (let i = used; i < bubbles.length; i++) bubbles[i].visible = false;
 }
+
+// ================================================================ impact close-up
+// The disk at its real thickness around one impact (volume-rendered), the secondary boring a tunnel through it,
+// and the two bubbles turning from opaque to see-through. Time runs on a scripted clock: linear through the
+// approach and punch-through, then logarithmic, so days and years both get their moment.
+const CU = { on: false, x: null, p: 0, auto: true, segs: [], drag: false };
+const slabMat = new THREE.ShaderMaterial({
+  uniforms: {
+    uTex: { value: diskTex }, uTexOn: { value: 0 }, uRin: { value: 1 }, uRg: { value: 0.18 }, uOmK: { value: 27 }, uDT: { value: 0 }, uPd: { value: 1 },
+    uTstar: { value: 5e4 }, uTref: { value: 1.5e4 }, uTpeak: { value: 2.5e4 }, uPal: { value: 0 }, uBoost: { value: 0 }, uGain: { value: 1 },
+    uC: { value: new THREE.Vector3() }, uW: { value: 3 }, uH: { value: 0.17 }, uKap: { value: 300 }, uTmid: { value: 20 },
+    uSec: { value: new THREE.Vector3() }, uDir: { value: new THREE.Vector3(0, 1, 0) }, uS0: { value: -1 }, uR0: { value: 0.03 },
+    uHeat: { value: 0 }, uHeatCol: { value: new THREE.Vector3(1, 1, 1) }, uBulge: { value: 0 }, uSteps: { value: 64 }, uTime: { value: 0 },
+    uBubC: { value: new THREE.Vector3() }, uBubR: { value: 0.1 }, uBubL: { value: new THREE.Vector3() }
+  },
+  vertexShader: LOGV + `varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w;
+    #include <logdepthbuf_vertex>
+  }`,
+  fragmentShader: LOGF + BB + NOISE + `
+    uniform sampler2D uTex; uniform float uTexOn; uniform float uRin; uniform float uRg; uniform float uOmK; uniform float uDT; uniform float uPd;
+    uniform float uTstar; uniform float uTref; uniform float uTpeak; uniform float uPal; uniform float uBoost; uniform float uGain;
+    uniform vec3 uC; uniform float uW; uniform float uH; uniform float uKap; uniform float uTmid;
+    uniform vec3 uSec; uniform vec3 uDir; uniform float uS0; uniform float uR0; uniform float uHeat; uniform vec3 uHeatCol; uniform float uBulge;
+    uniform float uSteps; uniform float uTime; uniform vec3 uBubC; uniform float uBubR; uniform vec3 uBubL; varying vec3 vW;
+    vec3 pal(float T){ return uPal < 0.5 ? blackbody(T) : blackbody(clamp(T / uTpeak, 0.15, 4.0) * 5000.0); }
+    float texDens(vec3 p, float rr){
+      if (uTexOn < 0.5) return 0.85;
+      float ang = atan(p.z, p.x), Om = uOmK * pow(rr, -1.5);
+      float t1 = mod(uDT, uPd), t2 = mod(uDT + 0.5 * uPd, uPd), w1 = 1.0 - abs(2.0 * t1 / uPd - 1.0);
+      float v = log(rr / uRin) / 1.79;
+      vec3 a = textureLod(uTex, vec2((ang - Om * t1) / 6.2831853, v), 1.0).rgb;
+      vec3 b = textureLod(uTex, vec2((ang - Om * t2) / 6.2831853 + 0.37, v + 0.5), 1.0).rgb;
+      float k = inversesqrt(w1 * w1 + (1.0 - w1) * (1.0 - w1)); vec3 m = vec3(0.367, 0.33, 0.49);
+      vec3 c = clamp(m + (mix(b, a, w1) - m) * k, 0.0, 1.0);
+      return 0.22 + 0.6 * c.r + 0.5 * smoothstep(0.2, 0.8, c.b) + pow(c.g, 2.2);
+    }
+    void main(){
+      #include <logdepthbuf_fragment>
+      vec3 ro = cameraPosition, rd = normalize(vW - ro);
+      float tExit = length(vW - ro), Y = 1.8 * uH;
+      vec3 inv = 1.0 / (rd + vec3(1e-7));
+      vec3 ta = (vec3(uC.x - uW, -Y, uC.z - uW) - ro) * inv, tb = (vec3(uC.x + uW, Y, uC.z + uW) - ro) * inv;
+      vec3 tn = min(ta, tb);
+      float tIn = max(max(tn.x, tn.y), max(tn.z, 0.0));
+      if (tIn >= tExit) discard;
+      float ds = (tExit - tIn) / uSteps;
+      float jit = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453);
+      vec3 col = vec3(0.0); float Tr = 1.0;
+      for (int i = 0; i < 96; i++){
+        if (float(i) >= uSteps) break;
+        vec3 p = ro + rd * (tIn + (float(i) + jit) * ds);
+        float foot = length(p.xz - uC.xz);
+        float edge = 1.0 - smoothstep(0.72 * uW, 0.98 * uW, foot);
+        if (edge <= 0.0) continue;
+        // the surface rises toward the approaching secondary
+        float bd = length(p.xz - uSec.xz);
+        float yb = p.y - uBulge * exp(-bd * bd / (9.0 * uR0 * uR0));
+        float prof = exp(-2.0 * (yb / uH) * (yb / uH));
+        float rr = length(p.xz);
+        // shocked gas in the tunnel, brightest just behind the secondary
+        vec3 rel = p - vec3(uC.x, 0.0, uC.z); float sp = dot(rel, uDir); float dp = length(rel - sp * uDir);
+        float passed = step(sp, uS0) * step(-4.0 * uH, sp);
+        float heat = passed * exp(-max(uS0 - sp, 0.0) / (5.0 * uR0)) * exp(-dp * dp / (uR0 * uR0));
+        col += Tr * uHeatCol * heat * uHeat * ds / uR0;
+        if (prof < 0.002) continue;
+        float td = texDens(p, rr);
+        float nn = fbm(p / (0.45 * uH) + vec3(0.0, uTime * 0.03, 0.0));
+        float rho = prof * edge * (0.25 + 0.35 * td + 0.6 * nn);
+        float hole = passed * (1.0 - smoothstep(0.5 * uR0, 1.4 * uR0 * (0.8 + 0.4 * nn), dp));
+        rho *= 1.0 - 0.95 * hole;
+        // surface temperature from thin-disk theory, Doppler-shifted; hotter with depth
+        float x = rr / uRin;
+        float Ts = uTstar * pow(x, -0.75) * pow(max(1.0 - inversesqrt(x), 0.0), 0.25);
+        vec3 vdir = vec3(-p.z, 0.0, p.x) / rr; float beta = min(sqrt(uRg / rr), 0.7);
+        float g = sqrt(1.0 - beta * beta) / (1.0 - beta * dot(vdir, -rd)) * sqrt(max(1.0 - 2.0 * uRg / rr, 0.05));
+        float depth = clamp(1.0 - abs(yb) / uH, 0.0, 1.0);
+        float Tsf = g * Ts, T = Tsf * (1.0 + (uTmid - 1.0) * depth * depth);
+        float Is = (uBoost > 0.5 ? pow(Tsf / uTref, 2.0) * 1.2 : pow(Tsf / uTref, 4.0)) * uGain * 1.15;
+        vec3 Sc = pal(T) * Is * min(pow(T / Tsf, 4.0), 4.0) * (0.3 + 0.9 * td) * (0.65 + 0.7 * nn) * 1.8;
+        // light from the bubbles falling on the disk around them (strong only during the flare)
+        vec3 q1 = p - uBubC, q2 = p - vec3(uBubC.x, -uBubC.y, uBubC.z);
+        Sc += uBubL * (1.0 / (1.0 + dot(q1, q1) / (uBubR * uBubR)) + 1.0 / (1.0 + dot(q2, q2) / (uBubR * uBubR)));
+        float a = 1.0 - exp(-uKap * rho * ds);
+        col += Tr * Sc * a;
+        Tr *= 1.0 - a;
+        if (Tr < 0.004) break;
+      }
+      gl_FragColor = vec4(min(col, vec3(900.0)), 1.0 - Tr);
+    }`,
+  transparent: true, depthWrite: false, side: THREE.BackSide,
+  blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor
+});
+const slab = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), slabMat);
+slab.visible = false; slab.frustumCulled = false; slab.renderOrder = 4.5; scene.add(slab);
+// the secondary's own glow at true scale (its accretion flow), for the close-up
+const pathGeo = new THREE.BufferGeometry(); pathGeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(400 * 3), 3));
+const pathLine = new THREE.Line(pathGeo, new THREE.LineBasicMaterial({ color: 0x7cc6ea, transparent: true, opacity: 0.4, depthTest: false, depthWrite: false }));
+pathLine.visible = false; pathLine.frustumCulled = false; pathLine.renderOrder = 7; scene.add(pathLine);
+const secGlowW = new THREE.Sprite(new THREE.SpriteMaterial({ map: secGlowTex, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: true, transparent: true }));
+secGlowW.visible = false; scene.add(secGlowW);
+
+// segments [p0, p1, d0, d1, origin]: linear when origin is null, else logarithmic in |d - origin|
+function cuTimeline(x) {
+  const Ta = 3.2 * x.cross, half = x.Rthin / x.vExp * (Math.pow(2, 0.4) - 1);
+  const Fpost = 8 * x.Rthin / x.vExp, e1 = Math.max(4 * x.rise, 0.4 * half), e2 = Math.max(1.6 * half, 3 * x.rise);
+  if (x.D > 6 * x.cross) {                       // long wait: approach, slow swelling, the run-up, the flare, the fade
+    const Fpre = 0.35 * x.D, Tb = 1.6 * x.cross;
+    return [[0, 0.22, -Ta, Tb, null], [0.22, 0.46, Tb, x.D - Fpre, 0], [0.46, 0.6, x.D - Fpre, x.D - e1, x.D], [0.6, 0.76, x.D - e1, x.D + e2, null], [0.76, 1, x.D + e2, x.D + Math.max(Fpost, 3 * e2), x.D]];
+  }
+  const a = -1.3 * x.cross, b = Math.max(1.3 * x.cross, x.D + e2);   // impact and flare within days of each other
+  return [[0, 0.2, -Ta, a, null], [0.2, 0.64, a, b, null], [0.64, 1, b, Math.max(x.D + Fpost, b + (b - x.D) * 4), x.D]];
+}
+function cuDelta(p) {
+  const s = CU.segs.find(g => p <= g[1]) || CU.segs[CU.segs.length - 1], u = clamp((p - s[0]) / (s[1] - s[0]), 0, 1);
+  if (s[4] === null) return lerp(s[2], s[3], u);
+  const o = s[4], sg = Math.sign(s[2] - o) || 1;
+  return o + sg * Math.exp(lerp(Math.log(Math.abs(s[2] - o)), Math.log(Math.abs(s[3] - o)), u));
+}
+function cuP(d) {
+  const g = CU.segs, first = g[0], last = g[g.length - 1];
+  if (d <= first[2]) return (d - first[2]) / (first[3] - first[2]) * (first[1] - first[0]);
+  if (d >= last[3]) return 1 + (d - last[3]) / Math.max(last[3] - last[2], 1e-6);
+  for (const s of g) {
+    if (d < Math.min(s[2], s[3]) || d > Math.max(s[2], s[3])) continue;
+    const u = s[4] === null ? (d - s[2]) / (s[3] - s[2]) : (Math.log(Math.abs(d - s[4])) - Math.log(Math.abs(s[2] - s[4]))) / (Math.log(Math.abs(s[3] - s[4])) - Math.log(Math.abs(s[2] - s[4])));
+    return s[0] + clamp(u, 0, 1) * (s[1] - s[0]);
+  }
+  return 0;
+}
+function pickImpact() { return M.X.find(x => S.t >= x.t - 3.2 * x.cross && S.t <= x.t + x.end) || M.X.find(x => x.t > S.t); }
+const fmtTemp = T => T >= 1e6 ? (T / 1e6).toFixed(1) + " million K" : fmtInt(Math.round(T / 100) * 100) + " K";
+const pc = v => (v * 100).toFixed(v < 0.1 ? 1 : 0) + "%";
+function enterCloseUp(x) {
+  x = x || pickImpact(); if (!x) return;
+  CU.on = true; CU.x = x; CU.auto = true;
+  CU.segs = cuTimeline(x);
+  const p0 = cuP(S.t - x.t);
+  CU.p = p0 >= 0 && p0 < 0.98 ? p0 : 0;
+  jumpTo(x.t + cuDelta(CU.p));
+  // the disk slab around the impact point
+  const H = x.h / 1000, W = Math.max(4 * x.Rthin, 14 * x.h, 6 * x.R0) / 1000;
+  slab.position.set(x.pos.x, 0, x.pos.z); slab.scale.set(2 * W, 3.6 * H, 2 * W); slab.visible = true;
+  const SU = slabMat.uniforms, DU = diskMat.uniforms;
+  for (const k of ["uTexOn", "uRin", "uRg", "uOmK", "uPd", "uTstar", "uTref", "uTpeak", "uPal", "uBoost", "uGain"]) SU[k].value = DU[k].value;
+  SU.uC.value.set(x.pos.x, 0, x.pos.z); SU.uW.value = W; SU.uH.value = H; SU.uKap.value = 60 / H; SU.uR0.value = x.R0 / 1000;
+  SU.uDir.value.copy(x.dir); SU.uTmid.value = 20;
+  bbRGB(x.Teq, bbCol); SU.uHeatCol.value.set(bbCol.r, bbCol.g, bbCol.b);
+  DU.uHole.value.set(x.pos.x, x.pos.z, W); DU.uHoleOn.value = 1;
+  { const arr = pathGeo.attributes.position.array, span = 7 * x.cross + 3 * W / Math.max(x.vSec * 63241 / ONE_Z, 1);
+    for (let i = 0; i < 400; i++) { const o = orbitAt(M, x.t - span + 2 * span * i / 399); posOf(o.theta, o.r, tmpV); arr.set([tmpV.x, tmpV.y, tmpV.z], i * 3); }
+    pathGeo.attributes.position.needsUpdate = true; pathLine.visible = true; }
+  trail.visible = trailGhost.visible = ell.visible = ellGhost.visible = false; nodes.forEach(n => n.visible = false);
+  // camera: nearly edge-on, from the side the secondary comes in on, looking across its path
+  const dh = new THREE.Vector3(x.dir.x, 0, x.dir.z).normalize(), side = new THREE.Vector3(-dh.z, 0, dh.x);
+  const el = (x.up ? -1 : 1) * 28 * PI / 180;
+  CU.d0 = Math.max(10 * x.h, 4.5 * x.R0) / 1000;
+  const C = new THREE.Vector3(x.pos.x, 0, x.pos.z);
+  flyTo(C, C.clone().addScaledVector(side.multiplyScalar(Math.cos(el)).add(new THREE.Vector3(0, Math.sin(el), 0)).normalize(), CU.d0), 1.6);
+  S.view = "impact"; S.follow = false;
+  document.querySelectorAll("#views .vbtn").forEach(b => b.setAttribute("aria-pressed", b.dataset.view === "impact" ? "true" : "false"));
+  document.body.classList.add("cu"); $("cuBar").hidden = false; $("cuCard").hidden = false;
+  $("cuTitle").innerHTML = "";
+  const tb = document.createElement("b"); tb.textContent = "Impact close-up";
+  $("cuTitle").append(tb, document.createTextNode(dateOf(x.t) + " · " + fmtInt(x.R) + " AU from the primary · " + (x.R < M.a ? "near" : "far") + " side of the orbit"));
+  $("cuNote").textContent = M.key === "A"
+    ? "Physics: Valtonen et al. 2019. Flare date: " + (x.src === "pub" ? "Dey et al. 2018." : "extrapolated past the paper's table.")
+    : "100-million scenario: no published bubble model, so it borrows the 18-billion physics, scaled to this disk, with no delay.";
+  setPlaying(true);
+  closeSheetOnPhone();
+  resize();
+}
+function exitCloseUp(toView) {
+  if (!CU.on) return;
+  CU.on = false; slab.visible = false; secGlowW.visible = false; pathLine.visible = false; diskMat.uniforms.uHoleOn.value = 0;
+  setToggle("trail", S.trail); setToggle("ellipse", S.ellipse);
+  document.body.classList.remove("cu"); $("cuBar").hidden = true; $("cuCard").hidden = true;
+  trail.renderOrder = 2;
+  if (toView !== false) setView(toView || "overview");
+}
+function updateCloseUp(now, dtw) {
+  const x = CU.x, d = S.t - x.t, H = x.h / 1000, st = bubbleState(x, S.t);
+  const SU = slabMat.uniforms;
+  SU.uSec.value.copy(secPos); SU.uS0.value = tmpV.copy(secPos).sub(SU.uC.value).dot(x.dir);
+  SU.uDT.value = diskT; SU.uTime.value = now / 1000;
+  const Ld = Math.pow(x.Tsurf / M.Tref, 4) * 1.6;
+  SU.uHeat.value = d > -x.cross ? Ld * 30 * Math.exp(-Math.max(d, 0) / (0.5 * x.D + 2 * x.cross)) : 0;
+  const sy = secPos.y;
+  SU.uBulge.value = Math.sign(sy) * 0.45 * H * (d < 0 ? smooth(6 * H, 1.1 * H, Math.abs(sy)) : Math.exp(-d / (3 * x.cross)));
+  if (st) {
+    const R = st.R / 1000, k = Ld * 3.5 * st.L;
+    SU.uBubC.value.set(x.pos.x, H * 0.85 + R * 0.8, x.pos.z); SU.uBubR.value = R * 1.6;
+    bbRGB(st.T, bbCol); SU.uBubL.value.set(bbCol.r * k, bbCol.g * k, bbCol.b * k);
+  } else SU.uBubL.value.set(0, 0, 0);
+  // the secondary's own glow, drawn before or after the slab depending on which side of the disk it is
+  secGlowW.visible = true; secGlowW.position.copy(secPos); secGlowW.scale.setScalar(x.R0 / 1000 * 1.4);
+  secGlowW.renderOrder = Math.abs(sy) > H && (sy > 0) === (camera.position.y > 0) ? 6.5 : 3.4;
+  // automatic camera: keeps the bubbles framed as they grow, with a slow drift around them
+  if (CU.auto && !fly) {
+    const R = st ? st.R / 1000 : x.R0 / 1000;
+    const want = Math.max(CU.d0, 3.4 * (R + 0.85 * H));
+    const rel = camera.position.clone().sub(controls.target);
+    const dist = rel.length(), nd = Math.exp(lerp(Math.log(dist), Math.log(want), 1 - Math.exp(-dtw * 1.5)));
+    rel.applyAxisAngle(new THREE.Vector3(0, 1, 0), dtw * 0.03).setLength(nd);
+    camera.position.copy(controls.target).add(rel);
+  }
+}
+function updateCUCard() {
+  const x = CU.x, d = S.t - x.t, st = bubbleState(x, S.t);
+  let ph, tx, flare = false;
+  const next = M.X.find(y => y.t > x.t + 0.01);
+  if (st && d >= x.D && st.L > 0.25) { ph = "The flare"; flare = true; tx = `The stored heat pours out at once, glowing like a star's hot gas. On Earth, OJ 287 flares: ${dateOf(x.tOut)}${x.src === "pub" ? ", the paper's date" : ""}.`; }
+  else if (d < -x.cross) { ph = "Approach"; tx = `The secondary dives toward the disk at ${pc(x.vSec)} of light speed. Its pull lifts the surface to meet it.`; }
+  else if (d < x.cross && (!st || st.tau > 3)) { ph = "Punch-through"; tx = `It crosses the ${fmtInt(2 * x.h)} AU-thick disk in ${fmtDur(2 * x.cross)}, hitting the gas at ${pc(x.vRel)} of light speed and heating a tunnel about ${fmtInt(2 * x.R0)} AU wide to ${fmtTemp(x.Teq)}.`; }
+  else if (st && d < x.D && st.tau > 3) { ph = "Opaque bubbles"; tx = "Two bubbles of that gas swell out of both faces of the disk. They're so dense that light can't get out: the heat is trapped inside."; }
+  else if (st && d < x.D) { ph = "Turning see-through"; tx = "Swelling thins them out. As the optical depth falls toward 1, light starts to escape."; }
+  else if (st && st.L > 0.25) { ph = "The flare"; flare = true; tx = `The stored heat pours out at once, glowing like a star's hot gas. On Earth, OJ 287 flares: ${dateOf(x.tOut)}${x.src === "pub" ? ", the paper's date" : ""}.`; }
+  else if (st && st.L > 0.02) { ph = "Fading"; tx = "The bubbles keep expanding at twice the impact speed and cool; the flare fades as radius^−5/2."; }
+  else { ph = "Spent"; tx = "The gas has spread out and cooled. " + (next ? "Next crossing " + dateOf(next.t) + "." : ""); }
+  $("cuPhase").textContent = ph; $("cuPhase").classList.toggle("flare", flare); $("cuText").textContent = tx;
+  $("cuSince").textContent = (d < 0 ? "−" : "+") + fmtDur(Math.abs(d));
+  $("cuRad").textContent = st ? fmtInt(st.R) + " AU" : "—";
+  $("cuTau").textContent = st ? (st.tau >= 10 ? Math.round(st.tau) : st.tau.toFixed(st.tau < 1 ? 2 : 1)) + (st.tau > 1 ? " · opaque" : " · clear") : "—";
+  $("cuTemp").textContent = st ? fmtTemp(st.T) : d > -x.cross ? fmtTemp(x.Teq) : "—";
+  $("cuV").textContent = pc(x.vRel) + " c";
+  $("cuDisk").textContent = fmtInt(2 * x.h) + " AU thick";
+}
+// chart: optical depth (log scale) and brightness against the close-up's clock
+const cuc = $("cuc"), cux = cuc.getContext("2d");
+let cuW = 0, cuH = 0;
+function cuResize() { const r = cuc.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2); cuW = r.width; cuH = r.height; cuc.width = Math.round(r.width * d); cuc.height = Math.round(r.height * d); cux.setTransform(d, 0, 0, d, 0, 0); }
+function drawCU() {
+  if (!cuW) cuResize(); if (!cuW) return;
+  const x = CU.x, W = cuW, H = cuH, L0 = 30, R0 = 8, T0p = 16, B0 = 15, X = p => L0 + p * (W - L0 - R0);
+  const c = cux; c.clearRect(0, 0, W, H);
+  const lmin = -1.3, lmax = Math.log10(x.tau0 * 1.4), Yt = tau => B0 > 0 ? H - B0 - (Math.log10(tau) - lmin) / (lmax - lmin) * (H - B0 - T0p) : 0;
+  const Yl = L => H - B0 - L * (H - B0 - T0p);
+  c.font = "10px JetBrains Mono, monospace"; c.textBaseline = "middle";
+  // tau = 1 line
+  const y1 = Yt(1); c.strokeStyle = "rgba(150,190,230,0.3)"; c.setLineDash([3, 3]); c.beginPath(); c.moveTo(L0, y1); c.lineTo(W - R0, y1); c.stroke(); c.setLineDash([]);
+  c.fillStyle = "#8d9aab"; c.textAlign = "right"; c.fillText("τ = 1", L0 - 3, y1);
+  c.fillText(String(Math.round(x.tau0)), L0 - 3, Yt(x.tau0)); c.fillText("0.1", L0 - 3, Yt(0.1));
+  // impact and transparency markers
+  const pi = cuP(0), pt = cuP(x.D);
+  c.fillStyle = "rgba(255,255,255,0.08)"; c.fillRect(X(cuP(-x.cross)), T0p, Math.max(X(cuP(x.cross)) - X(cuP(-x.cross)), 1), H - B0 - T0p);
+  c.fillStyle = "#6f7d8f"; c.textAlign = "center"; c.textBaseline = "top";
+  c.fillText("impact", X(pi), H - B0 + 3);
+  if (pt - pi > 0.12) c.fillText("see-through", X(pt), H - B0 + 3); else c.fillText("· flare", X(pt) + 30, H - B0 + 3);
+  // a few time labels on the logarithmic part
+  for (const [dd, lab] of [[10 / 365.25, "10 d"], [100 / 365.25, "100 d"], [1, "1 yr"], [2, "2 yr"]]) {
+    if (dd <= 0 || dd >= x.D * 0.8 || cuP(dd) <= pi + 0.06) continue; const px = X(cuP(dd)); if (Math.abs(px - X(pt)) < 40 || Math.abs(px - X(pi)) < 34) continue; c.fillText(lab, px, H - B0 + 3);
+  }
+  if (CU.segs.length === 5) { c.fillStyle = "rgba(241,167,94,0.10)"; c.fillRect(X(0.6), T0p, X(0.76) - X(0.6), H - B0 - T0p); c.fillStyle = "#6f7d8f"; }
+  // brightness (filled) and optical depth (line)
+  const N = 240; c.beginPath(); let started = false;
+  for (let i = 0; i <= N; i++) { const p = i / N, st = bubbleState(x, x.t + cuDelta(p)); const y = Yl(st ? st.L : 0); if (!started) { c.moveTo(X(p), y); started = true; } else c.lineTo(X(p), y); }
+  c.lineTo(X(1), Yl(0)); c.lineTo(X(0), Yl(0)); c.closePath();
+  const gr = c.createLinearGradient(0, T0p, 0, H - B0); gr.addColorStop(0, "rgba(241,167,94,0.55)"); gr.addColorStop(1, "rgba(241,167,94,0.05)"); c.fillStyle = gr; c.fill();
+  c.beginPath(); started = false;
+  for (let i = 0; i <= N; i++) { const p = i / N, st = bubbleState(x, x.t + cuDelta(p)); if (!st) continue; const y = Math.max(Math.min(Yt(st.tau), H - B0), T0p - 4); if (!started) { c.moveTo(X(p), y); started = true; } else c.lineTo(X(p), y); }
+  c.strokeStyle = "#7cc6ea"; c.lineWidth = 1.5; c.stroke();
+  c.textAlign = "left"; c.textBaseline = "top"; c.fillStyle = "#7cc6ea"; c.fillText("optical depth τ (log)", L0 + 4, 2); c.fillStyle = "#f1a75e"; c.fillText("brightness", L0 + 140, 2);
+  // playhead
+  const ph = X(CU.p); c.fillStyle = "#dce5ee"; c.fillRect(ph - 0.75, T0p - 2, 1.5, H - B0 - T0p + 4);
+}
+cuc.addEventListener("pointerdown", e => { cuc.setPointerCapture(e.pointerId); CU.drag = true; setPlaying(false); cuScrub(e); });
+cuc.addEventListener("pointermove", e => { if (CU.drag) cuScrub(e); });
+cuc.addEventListener("pointerup", () => { CU.drag = false; });
+function cuScrub(e) { const r = cuc.getBoundingClientRect(); CU.p = clamp((e.clientX - r.left - 30) / (r.width - 38), 0, 1); jumpTo(CU.x.t + cuDelta(CU.p)); }
+function syncCU() { if (!CU.on) return; const pp = cuP(S.t - CU.x.t); if (!(pp >= -0.001 && pp <= 1.001)) exitCloseUp(false); else CU.p = clamp(pp, 0, 1); }
 
 // ================================================================ size rings
 const RINGS = [
@@ -904,6 +1297,7 @@ let fly = null;
 function flyTo(target, pos, dur) { fly = { t0: performance.now(), dur: (dur || 1.2) * 1000, ft: controls.target.clone(), fp: camera.position.clone(), tt: target.clone(), tp: pos.clone() }; }
 const secPos = new THREE.Vector3(), lastSec = new THREE.Vector3();
 function setView(v) {
+  if (CU.on && v !== "impact") exitCloseUp(false);
   S.view = v; S.follow = v === "follow";
   document.querySelectorAll("#views .vbtn").forEach(b => b.setAttribute("aria-pressed", b.dataset.view === v ? "true" : "false"));
   const D = M.apo / 1000;
@@ -913,13 +1307,7 @@ function setView(v) {
   else if (v === "earth") flyTo(O, new THREE.Vector3(Math.sin(0.06), Math.cos(0.06), 0.0001).multiplyScalar(D * 2.4));
   else if (v === "primary") { setToggle("rings", true); flyTo(O, new THREE.Vector3(0.5, 0.35, 1).normalize().multiplyScalar(M.rs1 / 1000 * 5)); }
   else if (v === "follow") { const d = M.peri / 1000 * 0.9; flyTo(secPos, secPos.clone().add(new THREE.Vector3(0.7, 0.45, 0.9).normalize().multiplyScalar(d))); }
-  else if (v === "impact") {
-    const nx = M.X.find(x => x.t > S.t + 0.002); if (!nx) return;
-    jumpTo(nx.t - Math.min(0.05, 0.25 * (nx.t - S.t) + 0.02));
-    const d = Math.max(nx.R / 1000 * 0.35, 0.05);
-    flyTo(nx.pos, nx.pos.clone().add(new THREE.Vector3(0.95, 0.32, 0.6).normalize().multiplyScalar(d)), 1.0);
-    S.view = "impact";
-  }
+  else if (v === "impact") { enterCloseUp(); return; }
 }
 
 // ================================================================ clocks
@@ -998,12 +1386,12 @@ let lcDrag = null;
 lc.addEventListener("pointerdown", e => { lc.setPointerCapture(e.pointerId); lcDrag = { x: e.clientX, t: S.t, moved: false }; });
 lc.addEventListener("pointermove", e => {
   const r = lc.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
-  if (lcDrag) { const dx = e.clientX - lcDrag.x; if (Math.abs(dx) > 3) lcDrag.moved = true; if (lcDrag.moved) { jumpTo(lcDrag.t - dx / lcW * S.win); } hideTip(); return; }
+  if (lcDrag) { const dx = e.clientX - lcDrag.x; if (Math.abs(dx) > 3) lcDrag.moved = true; if (lcDrag.moved) { jumpTo(lcDrag.t - dx / lcW * S.win); syncCU(); } hideTip(); return; }
   let best = null, bd = 9; for (const h of lcHits) { const d = Math.hypot(h.x - mx, (h.y - my) * 0.5); if (d < bd) { bd = d; best = h; } }
   best ? showTip(best, e.clientX, r.top) : hideTip();
 });
 lc.addEventListener("pointerup", e => {
-  if (lcDrag && !lcDrag.moved) { const r = lc.getBoundingClientRect(), mx = e.clientX - r.left; jumpTo(S.t - S.win * 0.62 + mx / lcW * S.win); }
+  if (lcDrag && !lcDrag.moved) { const r = lc.getBoundingClientRect(), mx = e.clientX - r.left; jumpTo(S.t - S.win * 0.62 + mx / lcW * S.win); syncCU(); }
   lcDrag = null;
 });
 lc.addEventListener("pointerleave", hideTip);
@@ -1021,15 +1409,18 @@ function showSpeed() { const s = S.speed; $("speedOut").textContent = s < 0.1 ? 
 speedEl.addEventListener("input", () => { S.speed = speedFromSlider(+speedEl.value); showSpeed(); });
 S.speed = speedFromSlider(+speedEl.value); showSpeed();
 function setPlaying(p) { S.playing = p; $("bPlay").setAttribute("aria-label", p ? "Pause" : "Play"); $("playIcon").innerHTML = p ? '<path d="M4 2h3v12H4zM9 2h3v12H9z"/>' : '<path d="M4 2l10 6-10 6z"/>'; }
-$("bPlay").addEventListener("click", () => setPlaying(!S.playing));
+$("bPlay").addEventListener("click", () => { if (CU.on && CU.p >= 1 && !S.playing) { CU.p = 0; jumpTo(CU.x.t + cuDelta(0)); } setPlaying(!S.playing); });
 function stepCrossing(dir) {
+  if (CU.on) { const i = M.X.indexOf(CU.x), nx = M.X[i + dir]; if (nx) { CU.p = 0; S.t = nx.t - 1; enterCloseUp(nx); } return; }
   if (dir > 0) { const nx = M.X.find(x => x.t > S.t + 0.003); if (nx) jumpTo(nx.t - 0.04); }
   else { const pv = M.X.filter(x => x.t < S.t - 0.06).pop(); if (pv) jumpTo(pv.t - 0.04); }
 }
 $("bNext").addEventListener("click", () => stepCrossing(1));
 $("bPrev").addEventListener("click", () => stepCrossing(-1));
 document.querySelectorAll(".winsel button").forEach(b => b.addEventListener("click", () => { S.win = +b.dataset.win; syncWin(); }));
-document.querySelectorAll(".seg button").forEach(b => b.addEventListener("click", () => { if (b.dataset.model !== S.model) applyModel(b.dataset.model, true); }));
+document.querySelectorAll(".seg button").forEach(b => b.addEventListener("click", () => { if (b.dataset.model !== S.model) { exitCloseUp(false); applyModel(b.dataset.model, true); } }));
+$("cuBack").addEventListener("click", () => exitCloseUp());
+$("bWatch").addEventListener("click", () => enterCloseUp());
 document.querySelectorAll(".tabs button").forEach(b => b.addEventListener("click", () => {
   document.querySelectorAll(".tabs button").forEach(x => x.setAttribute("aria-selected", x === b ? "true" : "false"));
   document.querySelectorAll(".pane").forEach(p => p.hidden = p.dataset.pane !== b.dataset.tab);
@@ -1039,8 +1430,8 @@ function setToggle(k, v) {
   S[k] = v; const el = document.querySelector(`.sw[data-k="${k}"]`); if (el) el.setAttribute("aria-checked", v ? "true" : "false");
   if (k === "jet") jets.forEach(j => j.visible = v);
   if (k === "stars") { if (stars) stars.visible = v; glowSphere.visible = v; }
-  if (k === "trail") { trail.visible = v; trailGhost.visible = v; }
-  if (k === "ellipse") { ell.visible = v; ellGhost.visible = v; nodes.forEach(n => n.visible = v); }
+  if (k === "trail") { trail.visible = v && !CU.on; trailGhost.visible = v && !CU.on; }
+  if (k === "ellipse") { ell.visible = v && !CU.on; ellGhost.visible = v && !CU.on; nodes.forEach(n => n.visible = v && !CU.on); }
   if (k === "rings") ringGroup.visible = v;
   if (k === "labels") labelsEl.style.display = v ? "" : "none";
 }
@@ -1063,10 +1454,12 @@ addEventListener("keydown", e => {
   if (e.code === "Space") { e.preventDefault(); setPlaying(!S.playing); }
   else if (e.key === "ArrowRight") stepCrossing(1);
   else if (e.key === "ArrowLeft") stepCrossing(-1);
-  else if (e.key === "m" || e.key === "M") applyModel(S.model === "A" ? "B" : "A", true);
+  else if (e.key === "m" || e.key === "M") { exitCloseUp(false); applyModel(S.model === "A" ? "B" : "A", true); }
   else if (e.key >= "1" && e.key <= "6") setView(["overview", "edge", "earth", "follow", "primary", "impact"][+e.key - 1]);
+  else if (e.key === "i" || e.key === "I") { if (!CU.on) enterCloseUp(); }
+  else if (e.key === "Escape" && CU.on) exitCloseUp();
 });
-controls.addEventListener("start", () => { fly = null; if (S.view !== "follow") S.view = "free"; document.querySelectorAll("#views .vbtn").forEach(b => b.setAttribute("aria-pressed", b.dataset.view === S.view ? "true" : "false")); });
+controls.addEventListener("start", () => { fly = null; CU.auto = false; if (CU.on) return; if (S.view !== "follow") S.view = "free"; document.querySelectorAll("#views .vbtn").forEach(b => b.setAttribute("aria-pressed", b.dataset.view === S.view ? "true" : "false")); });
 
 // ================================================================ quality and resize
 function applyQuality() {
@@ -1076,6 +1469,7 @@ function applyQuality() {
   composer.renderTarget1.samples = q.samples; composer.renderTarget2.samples = q.samples; composer.renderTarget1.dispose(); composer.renderTarget2.dispose();
   bloom.enabled = q.bloom;
   jetU("uSteps", q.jetSteps);
+  slabMat.uniforms.uSteps.value = q.slabSteps; bubbles.forEach(b => b.material.uniforms.uSteps.value = q.bubbleSteps);
   buildStars(q.stars);
   resize();
 }
@@ -1089,6 +1483,8 @@ function resize() {
   trailMat.resolution.set(w, h); trailGhost.material.resolution.set(w, h);
   starMat.uniforms.uPx.value = renderer.getPixelRatio();
   lcResize();
+  document.documentElement.style.setProperty("--dock-h", document.querySelector(".dock").offsetHeight + "px");
+  if (CU.on) cuResize();
 }
 addEventListener("resize", resize);
 
@@ -1124,7 +1520,15 @@ function frame(now) {
   // time
   let sp = S.speed;
   if (S.slowmo) { const nx = M.X.find(x => x.t > S.t - 0.03); if (nx) { const d = Math.abs(nx.t - S.t); sp = Math.min(sp, lerp(0.02, sp, smooth(0.008, 0.05, d))); } }
-  if (S.playing) { const t0 = S.t; S.t += sp * dtw; if (S.t > 2150) S.t = 1880; advanceClocks(t0, S.t); diskT += dtw * Math.min(sp / ONE_Z, 2.5 / (M.omK * Math.pow(M.rin / 1000, -1.5))); }
+  if (CU.on) {
+    // the close-up's own clock: about 26 s for the whole event at the default speed
+    if (S.playing && !CU.drag) {
+      const t0 = S.t; CU.p = Math.min(CU.p + dtw / 30 * (S.speed / 0.218), 1);
+      S.t = CU.x.t + cuDelta(CU.p); advanceClocks(t0, S.t);
+      diskT += dtw * Math.min(Math.abs(S.t - t0) / Math.max(dtw, 1e-4) / ONE_Z, 2.5 / (M.omK * Math.pow(M.rin / 1000, -1.5)));
+      if (CU.p >= 1) setPlaying(false);
+    }
+  } else if (S.playing) { const t0 = S.t; S.t += sp * dtw; if (S.t > 2150) S.t = 1880; advanceClocks(t0, S.t); diskT += dtw * Math.min(sp / ONE_Z, 2.5 / (M.omK * Math.pow(M.rin / 1000, -1.5))); }
   const o = orbitAt(M, S.t);
   posOf(o.theta, o.r, secPos);
   const v = Math.sqrt(Math.max(M.rgT * (2 / o.r - 1 / o.a), 0));
@@ -1145,9 +1549,10 @@ function frame(now) {
   lastSec.copy(secPos);
   controls.update();
   // scene updates
-  if (S.trail) updateTrail();
-  if (S.ellipse) updateEllipse(o);
-  updateBubbles();
+  if (S.trail && !CU.on) updateTrail();
+  if (S.ellipse && !CU.on) updateEllipse(o);
+  updateBubbles(now);
+  if (CU.on) updateCloseUp(now, dtw);
   const pulse = M.X.find(x => Math.abs(x.t - S.t) < 0.06);
   nodes.forEach((n, i) => { n.material.opacity = 0.45 + (pulse && (Math.round(Math.atan2(pulse.pos.y, pulse.pos.x) / PI) !== 0) === (i === 1) ? 0.5 : 0); });
   diskMat.uniforms.uDT.value = diskT; diskMat.uniforms.uCam.value.copy(camera.position);
@@ -1157,11 +1562,12 @@ function frame(now) {
   const want = S.autoExpo ? clamp(Math.pow(M.Tref / Math.max(Tdisk(M, rT), 300), 2.4), 1, 60) : 1;
   autoE = Math.exp(lerp(Math.log(autoE), Math.log(want), 1 - Math.exp(-dtw * 2.5)));
   outPass.uniforms.uExpo.value = S.exposure * autoE;
+  glowMat.uniforms.uDim.value = Math.pow(autoE, -0.75);
   // the secondary marker: constant screen size, fades when you're close enough to see the hole itself
   const camD = camera.position.distanceTo(secPos), ppu = pxPerUnitAt(camD);
   const holePx = M.rs2 / 1000 * ppu;
-  secGlow.material.opacity = clamp(1.2 - holePx / 30, 0.15, 1);
-  secRing.material.opacity = clamp(1 - holePx / 12, 0, 0.9);
+  secGlow.material.opacity = CU.on ? 0 : clamp(1.2 - holePx / 30, 0.15, 1);
+  secRing.material.opacity = CU.on ? 0 : clamp(1 - holePx / 12, 0, 0.9);
   // size rings face the camera
   if (S.rings) {
     ringGroup.quaternion.copy(camera.quaternion);
@@ -1170,15 +1576,16 @@ function frame(now) {
   } else for (const R of RINGS) R.lbl.style.display = "none";
   // labels
   if (S.labels) {
-    placeLabel(L1, tmpV.set(0, M.rp1 / 1000 * 1.1, 0), !S.rings);
+    placeLabel(L1, tmpV.set(0, M.rp1 / 1000 * 1.1, 0), !S.rings && !CU.on);
     placeLabel(L2, secPos, true, true);
-    placeLabel(LE, tmpV.set(0, M.apo / 1000 * 1.35, 0), S.jet);
+    placeLabel(LE, tmpV.set(0, M.apo / 1000 * 1.35, 0), S.jet && !CU.on);
   }
   composer.render();
   if (!booted) { booted = true; $("boot").classList.add("done"); }
   // HUD at ~12 Hz
-  hudT += dtw; if (hudT > 0.08) { hudT = 0; updateHUD(o, v); }
+  hudT += dtw; if (hudT > 0.08) { hudT = 0; updateHUD(o, v); if (CU.on) updateCUCard(); }
   drawLC();
+  if (CU.on) drawCU();
   fpsAcc += dtw; fpsN++; if (fpsAcc > 0.5) { fpsShow = fpsN / fpsAcc; fpsAcc = 0; fpsN = 0; $("stats").textContent = Math.round(fpsShow) + " fps · " + S.quality; }
 }
 
@@ -1192,7 +1599,7 @@ setView("overview");
 syncWin();
 bootMsg("Starting…");
 requestAnimationFrame(t => { last = t; frame(t); });
-window.__oj = { S, MODELS, jumpTo, setView, applyModel, setToggle };
+window.__oj = { S, MODELS, CU, jumpTo, setView, applyModel, setToggle, enterCloseUp, exitCloseUp, cuDelta, bubbleState };
 }
 </script>
 
