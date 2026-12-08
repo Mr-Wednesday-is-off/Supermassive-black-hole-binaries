@@ -53,6 +53,8 @@ canvas#gl:active{cursor:grabbing}
 .lbl.ring{color:var(--muted);transform:translate(-50%,-115%)}
 .lbl.sec{color:#ffe2b8}
 .lbl.earth{color:var(--accent)}
+.lbl.bary{color:#7cf2d6}
+.lbl.pc{color:var(--warm)}
 .dock{position:fixed;z-index:25;left:0;right:var(--rail);bottom:0;padding:8px max(14px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(14px,env(safe-area-inset-left,0px));background:linear-gradient(to top,rgba(4,6,11,.92) 55%,rgba(4,6,11,0))}
 .transport{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px}
 .tbtn{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--panel);border:1px solid var(--line);cursor:pointer;flex:none}
@@ -153,6 +155,24 @@ ul.rv li{margin-bottom:5px;font-size:13px}
 .cu-note{font-size:11px;color:var(--muted);margin-top:4px}
 .watch{pointer-events:auto;margin-top:5px;border:1px solid rgba(124,198,234,.45);background:rgba(124,198,234,.12);color:var(--accent);border-radius:7px;padding:3px 7px;font-family:var(--f-mono);font-size:10.5px;cursor:pointer}
 body.cu .hud-grid{display:none}
+.lock{position:fixed;z-index:26;right:calc(var(--rail) + 14px);top:calc(98px + env(safe-area-inset-top,0px));display:flex;align-items:center;gap:6px;background:var(--panel);border:1px solid rgba(255,226,184,.45);border-radius:12px;padding:4px 4px 4px 10px;font-size:12.5px;max-width:min(540px,calc(100vw - var(--rail) - 380px));-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.lock span{min-width:0;flex:1;overflow:hidden}
+.lock b{display:block;overflow:hidden;text-overflow:ellipsis}
+.lock b{font-family:var(--f-display);font-weight:600;color:#ffe2b8;letter-spacing:.02em;white-space:nowrap}
+.lock small{display:block;font-family:var(--f-mono);font-size:10.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lock button{flex:none;border:1px solid var(--line-strong);background:var(--raise);border-radius:8px;height:32px;padding:0 9px;cursor:pointer;font-size:12px;white-space:nowrap}
+.lock button svg{width:12px;height:12px;stroke:var(--fg);stroke-width:2;fill:none;vertical-align:-1px}
+.cmp-ov{position:fixed;inset:0;z-index:55;background:rgba(2,3,6,.74);display:grid;place-items:center;padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.cmp-card{width:min(980px,100%);max-height:100%;overflow:auto;background:var(--panel);border:1px solid var(--line-strong);border-radius:16px;padding:14px 16px 12px;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.cmp-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}
+.cmp-head h2{margin:0;font-family:var(--f-display);font-weight:600;font-size:18px;letter-spacing:.03em}
+.cmp-stage{position:relative;height:min(52vh,440px);border:1px solid var(--line);border-radius:12px;background:#020307;overflow:hidden}
+#cmpc{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:zoom-in}
+.cmp-ctl{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:10px 0 6px}
+.cmp-ctl .zoom{display:flex;align-items:center;gap:8px;flex:1;min-width:200px}
+.cmp-ctl .zoom label{font-size:12px;color:var(--muted)}
+.cmp-facts{font-size:13px;color:#c3cfdb;margin:4px 0 0}
+.cmp-facts b{color:var(--fg);font-weight:500}
 @media (prefers-reduced-motion:reduce){.boot-ring{animation:none}}
 @media (max-width:899px){
   :root{--rail:0px}
@@ -185,6 +205,16 @@ body.cu .hud-grid{display:none}
   .cu-chart{height:62px}
   body.cu .hud{display:none}
   body.cu .winsel{display:none}
+  .lock{top:auto;bottom:calc(var(--dock-h,190px) + 10px);left:14px;right:14px;max-width:none}
+  .lock small{font-size:10px}
+  .cmp-stage{height:44vh}
+  .cmp-card{padding:12px}
+  .cmp-head{flex-wrap:wrap;gap:8px}
+  .cmp-head h2{font-size:16px;flex:1}
+  #cmpModel{order:3;width:100%}
+  #cmpModel button{flex:1}
+  .cmp-ctl .minis{flex-wrap:wrap}
+  .cmp-facts{font-size:12.5px}
   .cu-note{display:none}
   body.cu .stats{display:none}
 }
@@ -229,6 +259,21 @@ body.cu .hud-grid{display:none}
 </section>
 <div class="tip" id="tip" hidden></div>
 
+<div class="lock" id="lockChip" hidden><span><b id="lockName">Secondary</b><small id="lockSub">—</small></span><button id="lockClose">Close in</button><button id="lockOff" aria-label="Unlock the camera"><svg viewBox="0 0 16 16"><path d="M3 3l10 10M13 3L3 13"/></svg></button></div>
+
+<section class="cmp-ov" id="cmpOv" role="dialog" aria-modal="true" aria-labelledby="cmpTitle" hidden>
+  <div class="cmp-card">
+    <div class="cmp-head"><h2 id="cmpTitle">Compare sizes</h2><div class="minis" id="cmpModel"><button data-v="A" aria-pressed="true">18 billion</button><button data-v="B" aria-pressed="false">~100 million</button></div><button class="plain" id="cmpClose" style="margin:0">Close</button></div>
+    <div class="cmp-stage"><canvas id="cmpc" aria-label="The two black holes side by side at true scale, with reference sizes. Scroll or use the slider to zoom."></canvas></div>
+    <div class="cmp-ctl">
+      <div class="zoom"><label for="cmpZoom">Zoom</label><input type="range" id="cmpZoom" min="0" max="1000" value="0"></div>
+      <div class="minis" id="cmpJump"><button data-z="0">Out to TON 618</button><button data-z="pair">The pair</button><button data-z="bary">Barycenter</button><button data-z="sec">The secondary</button><button data-z="1">Down to the Sun</button></div>
+      <div class="minis" id="cmpRefs"><button data-r="bh" aria-pressed="true">Black holes</button><button data-r="ss" aria-pressed="true">Solar System</button><button data-r="bary" aria-pressed="true">Barycenter</button></div>
+    </div>
+    <p class="cmp-facts" id="cmpFacts">—</p>
+  </div>
+</section>
+
 <div class="cu-bar" id="cuBar" hidden><span id="cuTitle"><b>Impact close-up</b></span><button id="cuBack">Back to the orbit</button></div>
 <section class="cu-card" id="cuCard" hidden aria-label="Impact close-up">
   <div class="cu-phase" id="cuPhase">—</div>
@@ -268,14 +313,18 @@ body.cu .hud-grid{display:none}
       <button class="vbtn" data-view="overview">Overview<small>whole orbit</small></button>
       <button class="vbtn" data-view="edge">Edge-on<small>the disk as a line</small></button>
       <button class="vbtn" data-view="earth">Down the jet<small>roughly Earth's view</small></button>
-      <button class="vbtn" data-view="follow">Ride along<small>follow the secondary</small></button>
+      <button class="vbtn" data-view="follow">Lock on the secondary<small>follow it and zoom right in</small></button>
       <button class="vbtn" data-view="primary">The primary<small>with size rings</small></button>
       <button class="vbtn" data-view="impact">Impact close-up<small>punch-through and the flare</small></button>
+      <button class="vbtn" data-view="bary">Barycenter<small>what both of them circle</small></button>
+      <button class="vbtn" data-view="compare">Compare sizes<small>the pair side by side</small></button>
+      <button class="vbtn" data-view="lockp">Lock on the primary<small>it wobbles too</small></button>
     </div>
     <h3>Show</h3>
     <div class="row"><label>Orbit trail<small>the last several orbits: precession draws a rosette</small></label><button class="sw" role="switch" data-k="trail" aria-checked="true" aria-label="Orbit trail"></button></div>
     <div class="row"><label>Current ellipse and crossing points</label><button class="sw" role="switch" data-k="ellipse" aria-checked="true" aria-label="Current ellipse"></button></div>
     <div class="row"><label>Jet<small>points almost straight at Earth: a blazar</small></label><button class="sw" role="switch" data-k="jet" aria-checked="true" aria-label="Jet"></button></div>
+    <div class="row"><label>Barycenter<small>the center of mass, and the primary's own small orbit around it</small></label><button class="sw" role="switch" data-k="bary" aria-checked="false" aria-label="Barycenter"></button></div>
     <div class="row"><label>Size rings<small>Sgr A*, M87*, TON 618, Pluto's orbit</small></label><button class="sw" role="switch" data-k="rings" aria-checked="false" aria-label="Size rings"></button></div>
     <div class="row"><label>Stars</label><button class="sw" role="switch" data-k="stars" aria-checked="true" aria-label="Stars"></button></div>
     <div class="row"><label>Labels</label><button class="sw" role="switch" data-k="labels" aria-checked="true" aria-label="Labels"></button></div>
@@ -287,7 +336,7 @@ body.cu .hud-grid{display:none}
     <div class="row"><label for="expo">Exposure</label><input type="range" id="expo" min="0" max="1000" value="500" style="max-width:150px"></div>
     <h3>Quality</h3>
     <div class="row"><label>Rendering<small>High is the full version; pull back only if it stutters</small></label><div class="minis" data-k="quality"><button data-v="high" aria-pressed="true">High</button><button data-v="medium" aria-pressed="false">Medium</button><button data-v="low" aria-pressed="false">Low</button></div></div>
-    <p class="note" style="margin-top:10px">Keys: Space pause · ← → previous/next crossing · M switch model · I impact close-up · 1–6 camera views · Esc back to the orbit.</p>
+    <p class="note" style="margin-top:10px">Click a black hole to lock the camera on it; double-click to lock and close in. Keys: Space pause · ← → previous/next crossing · M switch model · I impact close-up · F lock on the secondary · B barycenter · C compare sizes · 1–6 camera views · Esc back out.</p>
   </div>
 
   <div class="pane" data-pane="clocks" hidden>
@@ -313,11 +362,12 @@ body.cu .hud-grid{display:none}
       <li>18-billion model: every predicted flare is the paper's own (1886–2056). The 3D orbit is fitted to the paper's impact times and distances: within 9 days rms, 4% in distance.</li>
       <li>Disk temperatures from thin-disk theory with each camp's accretion rate (0.08 and 0.13 Eddington); colour is the blackbody colour; glow ∝ T⁴; Doppler beaming and gravitational redshift of the orbiting gas.</li>
       <li>Speeds, separations and the rider's clock from the orbit; the 1.306 stretch from the redshift.</li>
+      <li>Barycenter from the mass ratio: both bodies circle the center of mass, which sits 1/123 of the way from the primary to the secondary. In the 18-billion model that is 27–139 AU from the primary's center, inside its 349 AU horizon; in the 100-million scenario it lies outside the much smaller horizon.</li>
       <li>Impact close-up (Valtonen et al. 2019): a disk 340 AU thick; impact speed √(v_orbit² + v_disk²); starting bubble radius 3.73 (c/v)^1.19 AU (13 AU at closest approach, 47 AU at the far end); gas heated to 1–2 million K; optical depth falling as radius^−7/4, so the bubble must swell about 8× (near) to 18× (far) before light escapes; the flare times are the paper's; afterwards the bubbles expand at twice the impact speed and the flare fades as radius^−5/2.</li>
     </ul>
     <h3>Simplified or illustrative</h3>
     <ul class="rv">
-      <li>The orbit is a precessing ellipse, not the paper's full relativistic orbit. Light travel across the orbit (up to ~100 light-days) is ignored.</li>
+      <li>The orbit is a precessing ellipse, not the paper's full relativistic orbit. Light travel across the orbit (up to ~100 light-days) is ignored. The scene is drawn around the primary's center, so the orbit trail is the secondary's path relative to the primary; the barycenter overlay shows the motion around the center of mass.</li>
       <li>The tilt of the orbit to the disk (70° here) and the jet's exact direction are illustrative. In the orbit view the disk is drawn infinitely thin; the close-up gives it its real thickness. The Blender texture's filaments and the bubbles' turbulence are a look, not data.</li>
       <li>Between impact and transparency the bubbles grow along a smooth curve pinned to the paper's start and end sizes and its delay. The disk's interior heats up with depth by a simple rule matched to the paper's mid-plane temperatures (about 20× the surface). The gas density off the impact sites (n ∝ r^−0.37) and the optical depth between the two published points are interpolated.</li>
       <li>No light bending in this view; the lensed flyby is planned as its own step.</li>
@@ -505,7 +555,7 @@ function fmtAU(a) { return a >= 100 ? fmtInt(a) + " AU" : a >= 1 ? a.toFixed(1) 
 
 // ================================================================ state
 const S = { model: "A", t: 2013.25, playing: true, speed: 0.4, trail: true, ellipse: true, jet: true, rings: false, stars: true, labels: true, slowmo: true,
-            palette: "true", boost: "real", exposure: 1, autoExpo: true, quality: "high", view: "overview", follow: false, win: 60 };
+            palette: "true", boost: "real", exposure: 1, autoExpo: true, quality: "high", view: "overview", lock: null, bary: false, win: 60 };
 let M = MODELS[S.model];
 const clock = { e: 0, h: 0, r: 0 };
 let diskT = 0;
@@ -520,7 +570,7 @@ renderer.toneMapping = THREE.NoToneMapping;
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(48, 1, 1e-7, 1e7);
 const controls = new THREE.OrbitControls(camera, canvas);
-controls.enableDamping = true; controls.dampingFactor = 0.08; controls.zoomSpeed = 1.15; controls.rotateSpeed = 0.6;
+controls.enableDamping = true; controls.dampingFactor = 0.08; controls.zoomSpeed = 2.2; controls.rotateSpeed = 0.6;
 controls.minDistance = 2e-6; controls.maxDistance = 600; controls.screenSpacePanning = true;
 
 const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType });
@@ -1089,7 +1139,7 @@ function enterCloseUp(x) {
   CU.d0 = Math.max(10 * x.h, 4.5 * x.R0) / 1000;
   const C = new THREE.Vector3(x.pos.x, 0, x.pos.z);
   flyTo(C, C.clone().addScaledVector(side.multiplyScalar(Math.cos(el)).add(new THREE.Vector3(0, Math.sin(el), 0)).normalize(), CU.d0), 1.6);
-  S.view = "impact"; S.follow = false;
+  S.view = "impact"; setLock(null);
   document.querySelectorAll("#views .vbtn").forEach(b => b.setAttribute("aria-pressed", b.dataset.view === "impact" ? "true" : "false"));
   document.body.classList.add("cu"); $("cuBar").hidden = false; $("cuCard").hidden = false;
   $("cuTitle").innerHTML = "";
@@ -1219,7 +1269,8 @@ for (const R of RINGS) { R.line = new THREE.Line(circleGeo, new THREE.LineBasicM
 // ================================================================ labels
 const labelsEl = $("labels");
 function mkLabel(cls) { const d = document.createElement("div"); d.className = "lbl " + (cls || ""); labelsEl.appendChild(d); return d; }
-const L1 = mkLabel(), L2 = mkLabel("sec"), LE = mkLabel("earth");
+const L1 = mkLabel(), L2 = mkLabel("sec"), LE = mkLabel("earth"), LB = mkLabel("bary"), LPc = mkLabel("pc");
+LB.textContent = "barycenter"; LPc.textContent = "primary's center";
 LE.textContent = "↑ to Earth: the jet points within a few degrees of us";
 for (const R of RINGS) { R.lbl = mkLabel("ring"); R.lbl.textContent = R.name; }
 function placeLabel(el, v, show, side) {
@@ -1242,6 +1293,7 @@ function applyModel(k, keepView) {
   L1.textContent = "Primary · " + fmtMass(M.m1) + " Suns";
   L2.textContent = "Secondary · " + fmtMass(M.m2);
   renderModelPane();
+  if (S.lock) setLock(S.lock);
   if (keepView && prev !== M) {
     const f = M.apo / prev.apo;
     const tgt = controls.target.clone().multiplyScalar(f), pos = camera.position.clone().sub(controls.target).multiplyScalar(f).add(tgt);
@@ -1286,21 +1338,248 @@ function renderModelPane() {
 
 // ================================================================ camera views
 let fly = null;
-function flyTo(target, pos, dur) { fly = { t0: performance.now(), dur: (dur || 1.2) * 1000, ft: controls.target.clone(), fp: camera.position.clone(), tt: target.clone(), tp: pos.clone() }; }
-const secPos = new THREE.Vector3(), lastSec = new THREE.Vector3();
+function flyTo(target, pos, dur) { fly = { t0: performance.now(), dur: (dur || 1.2) * 1000, ft: controls.target.clone(), fp: camera.position.clone(), tt: target.clone(), tp: pos.clone(), rel: pos.clone().sub(target) }; }
+const secPos = new THREE.Vector3();
 function setView(v) {
   if (CU.on && v !== "impact") exitCloseUp(false);
-  S.view = v; S.follow = v === "follow";
+  if (v === "compare") { openCompare(); return; }
+  S.view = v;
   document.querySelectorAll("#views .vbtn").forEach(b => b.setAttribute("aria-pressed", b.dataset.view === v ? "true" : "false"));
-  const D = M.apo / 1000;
+  setLock(v === "follow" ? "secondary" : v === "bary" ? "barycenter" : v === "primary" || v === "lockp" ? "primary" : null);
+  // on a tall phone screen the orbit is cut off at the sides unless the camera backs off
+  const D = M.apo / 1000 * clamp(1.05 / camera.aspect, 1, 2.1);
   const O = new THREE.Vector3();
   if (v === "overview") flyTo(O, new THREE.Vector3(0.62, 0.48, 0.95).normalize().multiplyScalar(D * 2.3));
   else if (v === "edge") flyTo(O, new THREE.Vector3(0.18, 0.035, 1).normalize().multiplyScalar(D * 2.4));
   else if (v === "earth") flyTo(O, new THREE.Vector3(Math.sin(0.06), Math.cos(0.06), 0.0001).multiplyScalar(D * 2.4));
   else if (v === "primary") { setToggle("rings", true); flyTo(O, new THREE.Vector3(0.5, 0.35, 1).normalize().multiplyScalar(M.rs1 / 1000 * 5)); }
-  else if (v === "follow") { const d = M.peri / 1000 * 0.9; flyTo(secPos, secPos.clone().add(new THREE.Vector3(0.7, 0.45, 0.9).normalize().multiplyScalar(d))); }
+  else if (v === "follow") { const d = M.peri / 1000 * 0.18; flyTo(secPos, secPos.clone().add(new THREE.Vector3(0.7, 0.45, 0.9).normalize().multiplyScalar(d))); }
+  else if (v === "lockp") { const d = M.rp1 / 1000 * 4.5; flyTo(O, camera.position.clone().sub(controls.target).normalize().multiplyScalar(d)); }
+  else if (v === "bary") {
+    setToggle("rings", false);
+    // look along the orbit's axis so the primary's small orbit shows its true shape
+    const n = new THREE.Vector3().crossVectors(UX, VX).normalize().add(new THREE.Vector3(0.25, 0.1, 0)).normalize();
+    const d = Math.max(3.2 * M.rp1, 2.6 * M.apo * Qf()) / 1000;
+    flyTo(baryPos, baryPos.clone().addScaledVector(n, d), 1.6);
+  }
   else if (v === "impact") { enterCloseUp(); return; }
 }
+
+// ================================================================ lock-on and barycenter
+// The scene is drawn around the primary's center. Both bodies really circle the barycenter, 1/123 of the way
+// from the primary to the secondary; the overlay shows that motion, and the camera can lock onto any of the three.
+const Qf = () => M.m2 / (M.m1 + M.m2);
+const baryPos = new THREE.Vector3(), lockPos = new THREE.Vector3(), lastLock = new THREE.Vector3();
+const LOCK_NAMES = { secondary: "Locked on the secondary", primary: "Locked on the primary", barycenter: "Locked on the barycenter" };
+function lockTarget(kind, out) { return kind === "secondary" ? out.copy(secPos) : kind === "barycenter" ? out.copy(baryPos) : out.set(0, 0, 0); }
+function lockRadius(kind) { return kind === "secondary" ? M.rs2 / 1000 : kind === "primary" ? M.rp1 / 1000 : 0; }
+function setLock(kind, closeIn) {
+  S.lock = kind || null;
+  $("lockChip").hidden = !S.lock;
+  if (S.lock) {
+    lockTarget(S.lock, lastLock);
+    $("lockName").textContent = LOCK_NAMES[S.lock]; updateLockChip();
+    // never let the camera inside a horizon
+    controls.minDistance = S.lock === "barycenter" ? Math.max(M.rp1 / 1000 * 1.12 + M.apo * Qf() / 1000, 1e-5) : Math.max(lockRadius(S.lock) * 1.12, 2e-6);
+    if (S.lock === "barycenter") setToggle("bary", true);
+    if (closeIn) closeInOn(S.lock);
+  } else controls.minDistance = 2e-6;
+}
+function closeInOn(kind) {
+  const d = kind === "barycenter" ? Math.max(3.2 * M.rp1, 2.6 * M.apo * Qf()) / 1000 : lockRadius(kind) * 4.5;
+  const tgt = lockTarget(kind, new THREE.Vector3());
+  const dir = camera.position.clone().sub(controls.target).normalize();
+  flyTo(tgt, tgt.clone().addScaledVector(dir, Math.max(d, controls.minDistance * 1.05)), 1.5);
+}
+$("lockOff").addEventListener("click", () => { setLock(null); markView(); });
+$("lockClose").addEventListener("click", () => S.lock && closeInOn(S.lock));
+
+// click a black hole to lock on; double-click to lock and close in
+let downAt = null;
+canvas.addEventListener("pointerdown", e => { downAt = { x: e.clientX, y: e.clientY, t: performance.now() }; });
+function pickBody(cx, cy) {
+  let best = null, bd = 1e9;
+  const cands = [["secondary", secPos, M.rs2 / 1000], ["primary", tmpW.set(0, 0, 0).clone(), M.rp1 / 1000]];
+  if (S.bary) cands.push(["barycenter", baryPos, 0]);
+  for (const [k, p, r] of cands) {
+    const v = p.clone().project(camera); if (v.z > 1) continue;
+    const sx = (v.x * 0.5 + 0.5) * innerWidth, sy = (-v.y * 0.5 + 0.5) * innerHeight;
+    const rpx = r * pxPerUnitAt(camera.position.distanceTo(p));
+    const d = Math.hypot(sx - cx, sy - cy), lim = Math.max(18, rpx + 6);
+    if (d < lim && d - rpx < bd) { bd = d - rpx; best = k; }
+  }
+  return best;
+}
+canvas.addEventListener("pointerup", e => {
+  if (!downAt || Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) > 6 || performance.now() - downAt.t > 450) return;
+  if (CU.on) return;
+  const k = pickBody(e.clientX, e.clientY);
+  if (k && k !== S.lock) { setLock(k); markView(); const t = lockTarget(k, new THREE.Vector3()); flyTo(t, camera.position.clone().sub(t).setLength(Math.max(camera.position.distanceTo(t), controls.minDistance * 1.05)).add(t), 0.8); }
+});
+canvas.addEventListener("dblclick", e => { if (CU.on) return; const k = pickBody(e.clientX, e.clientY); if (k) { setLock(k, true); markView(); } });
+function markView() { S.view = S.lock === "secondary" ? "follow" : S.lock === "barycenter" ? "bary" : S.lock === "primary" ? "lockp" : "free"; document.querySelectorAll("#views .vbtn").forEach(b => b.setAttribute("aria-pressed", b.dataset.view === S.view ? "true" : "false")); }
+
+function markTex(kind) {
+  const c = document.createElement("canvas"); c.width = c.height = 64; const x = c.getContext("2d");
+  x.lineWidth = 3; x.strokeStyle = kind === "bary" ? "#7cf2d6" : "#f1a75e"; x.fillStyle = x.strokeStyle;
+  if (kind === "bary") { x.beginPath(); x.arc(32, 32, 13, 0, TAU); x.stroke(); x.beginPath(); x.moveTo(32, 6); x.lineTo(32, 58); x.moveTo(6, 32); x.lineTo(58, 32); x.stroke(); }
+  else { x.beginPath(); x.arc(32, 32, 7, 0, TAU); x.fill(); }
+  return new THREE.CanvasTexture(c);
+}
+const baryMark = new THREE.Sprite(new THREE.SpriteMaterial({ map: markTex("bary"), depthTest: false, depthWrite: false, transparent: true, sizeAttenuation: false }));
+const pcMark = new THREE.Sprite(new THREE.SpriteMaterial({ map: markTex("pc"), depthTest: false, depthWrite: false, transparent: true, sizeAttenuation: false }));
+baryMark.scale.set(0.045, 0.045, 1); pcMark.scale.set(0.02, 0.02, 1); baryMark.renderOrder = 9.5; pcMark.renderOrder = 9.5;
+const BP_N = 720;
+const bpGeo = new THREE.LineGeometry();
+{ const p = new Float32Array(BP_N * 3), c = new Float32Array(BP_N * 3); for (let i = 0; i < BP_N; i++) p[3 * i] = i * 1e-6; bpGeo.setPositions(p); bpGeo.setColors(c); }
+// a dark under-stroke keeps the path readable over the bright inner disk as well as over the black horizon
+const bpMat = new THREE.LineMaterial({ linewidth: 2.2, vertexColors: true, transparent: true, depthTest: false, depthWrite: false });
+const bpUnder = new THREE.LineMaterial({ linewidth: 5.5, color: 0x000000, transparent: true, opacity: 0.5, depthTest: false, depthWrite: false });
+const bpLine = new THREE.Line2(bpGeo, bpMat), bpShadow = new THREE.Line2(bpGeo, bpUnder);
+bpShadow.frustumCulled = false; bpShadow.renderOrder = 8.9;
+const leverGeo = new THREE.BufferGeometry(); leverGeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(6), 3));
+const lever = new THREE.Line(leverGeo, new THREE.LineBasicMaterial({ color: 0x7cf2d6, transparent: true, opacity: 0.22, depthTest: false, depthWrite: false }));
+for (const o of [bpLine, lever]) { o.frustumCulled = false; o.renderOrder = 9; }
+const baryGroup = new THREE.Group(); baryGroup.add(baryMark, pcMark, bpShadow, bpLine, lever); baryGroup.visible = false; scene.add(baryGroup);
+function updateBary() {
+  const q = Qf(); baryPos.copy(secPos).multiplyScalar(q);
+  baryGroup.visible = S.bary;
+  if (!S.bary) return;
+  baryMark.position.copy(baryPos); pcMark.position.set(0, 0, 0);
+  const la = leverGeo.attributes.position.array; la.set([0, 0, 0, secPos.x, secPos.y, secPos.z]); leverGeo.attributes.position.needsUpdate = true;
+  // the primary's own orbit around the barycenter over the last orbit and a bit: B(now) - B(then)
+  const I = bpGeo.attributes.instanceStart.data.array, C = bpGeo.attributes.instanceColorStart.data.array, span = 1.15 * M.orbit[1];
+  let px = 0, py = 0, pz = 0, pr = 0, pg = 0, pb = 0;
+  for (let i = 0; i < BP_N; i++) {
+    const k = i / (BP_N - 1), o = orbitAt(M, S.t - span * (1 - k)); posOf(o.theta, o.r, tmpV).multiplyScalar(q);
+    const x = baryPos.x - tmpV.x, y = baryPos.y - tmpV.y, z = baryPos.z - tmpV.z;
+    const f = 0.3 + 0.7 * Math.pow(k, 1.4), r = 0.95 * f, g = 0.66 * f, b = 0.37 * f;
+    if (i > 0) { const j = (i - 1) * 6; I[j] = px; I[j + 1] = py; I[j + 2] = pz; I[j + 3] = x; I[j + 4] = y; I[j + 5] = z; C[j] = pr; C[j + 1] = pg; C[j + 2] = pb; C[j + 3] = r; C[j + 4] = g; C[j + 5] = b; }
+    px = x; py = y; pz = z; pr = r; pg = g; pb = b;
+  }
+  bpGeo.attributes.instanceStart.data.needsUpdate = true; bpGeo.attributes.instanceColorStart.data.needsUpdate = true;
+}
+function updateLockChip() {
+  if (S.lock === "barycenter") { $("lockSub").textContent = barySummary(true); return; }
+  const sec = S.lock === "secondary", r = sec ? M.rs2 : M.rp1, d = camera.position.distanceTo(sec ? secPos : tmpV.set(0, 0, 0)) * 1000;
+  $("lockSub").textContent = `${fmtAU(d)} away · ${d / r < 100 ? (d / r).toFixed(1) : fmtInt(d / r)}× its horizon radius (${fmtAU(r)})`;
+}
+function barySummary(short) {
+  const q = Qf(), now = secPos.length() * 1000 * q, lo = M.peri * q, hi = M.apo * q, inside = hi < M.rp1;
+  return short ? `${fmtAU(now)} from the primary's center · ${now < M.rp1 ? "inside" : "outside"} its ${fmtAU(M.rp1)} horizon`
+               : `${fmtAU(lo)}–${fmtAU(hi)} from the primary's center, ${inside ? "always inside" : lo > M.rp1 ? "always outside" : "partly inside"} its ${fmtAU(M.rp1)} horizon`;
+}
+
+// ================================================================ compare sizes
+const CMP = { model: "A", z: 0, fx: null, bh: true, ss: true, bary: true };
+const cmpc = $("cmpc"), cmx = cmpc.getContext("2d");
+let cmW = 0, cmH = 0;
+function openCompare() { CMP.model = S.model; CMP.fx = null; $("cmpOv").hidden = false; cmpResize(); CMP.z = cmpGeom().zPair; syncCmpButtons(); drawCompare(); closeSheetOnPhone(); }
+function closeCompare() { $("cmpOv").hidden = true; }
+function cmpResize() { const r = cmpc.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2); cmW = r.width; cmH = r.height; cmpc.width = Math.round(r.width * d); cmpc.height = Math.round(r.height * d); cmx.setTransform(d, 0, 0, d, 0, 0); }
+function syncCmpButtons() {
+  document.querySelectorAll("#cmpModel button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === CMP.model ? "true" : "false"));
+  document.querySelectorAll("#cmpRefs button").forEach(b => b.setAttribute("aria-pressed", CMP[b.dataset.r] ? "true" : "false"));
+  $("cmpZoom").value = Math.round(CMP.z * 1000);
+}
+const SUN_R = 0.004654, REF_BH = [["TON 618", 2 * 4.07e10 * AU_MSUN, "40.7 billion Suns"], ["M87*", 2 * 6.5e9 * AU_MSUN, "6.5 billion Suns"], ["Sgr A*", 2 * 4.3e6 * AU_MSUN, "4.3 million Suns, our galaxy's"]];
+const REF_SS = [["Pluto's orbit", 39.48], ["Neptune's orbit", 30.07], ["Earth's orbit", 1]];
+function cmpGeom() {
+  const m = MODELS[CMP.model], rP = m.rp1, rS = m.rs2, gap = 0.16 * rP, xS = rP + gap + rS;
+  const q = m.m2 / (m.m1 + m.m2), bLo = m.peri * q, bHi = m.apo * q;
+  // one log zoom from "TON 618's horizon fits" down to "the Sun is a coin in the middle"
+  const sMin = 0.4 * cmH / REF_BH[0][1], sMax = 0.12 * cmH / SUN_R, L = Math.log(sMax / sMin);
+  const s = sMin * Math.exp(L * CMP.z);
+  const zOf = sc => clamp(Math.log(sc / sMin) / L, 0, 1);
+  const zPair = zOf(0.34 * cmH / rP), zSec = zOf(0.3 * cmH / rS), zBary = zOf(0.42 * cmH / bHi), mid = (xS + rS - rP) / 2;
+  const autoCx = z => z < zPair ? lerp(0, mid, smooth(zPair - 0.12, zPair, z)) : lerp(mid, xS, smooth(zPair, zPair + 0.55 * (zSec - zPair), z));
+  const cx = CMP.fx == null ? autoCx(CMP.z) : CMP.fx;
+  return { m, rP, rS, xS, q, bLo, bHi, s, cx, autoCx, zPair, zSec, zBary };
+}
+function drawCompare() {
+  if (!cmW) return;
+  const g = cmpGeom(), { m, rP, rS, xS, bLo, bHi, s, cx } = g, W = cmW, H = cmH, c = cmx;
+  const X = au => W / 2 + (au - cx) * s, Y = H * 0.52;
+  const covers = (x, R) => [[0, 0], [W, 0], [0, H], [W, H]].every(([a, b]) => Math.hypot(a - x, b - Y) < R);
+  c.clearRect(0, 0, W, H);
+  c.textBaseline = "middle";
+  const ring = (x, r, col, dash, lw) => { const R = r * s; if (R < 0.6 || R > 40 * W) return false; c.beginPath(); c.setLineDash(dash || []); c.lineWidth = lw || 1.2; c.strokeStyle = col; c.arc(x, Y, R, 0, TAU); c.stroke(); c.setLineDash([]); return true; };
+  const disc = (x, r, fill, rim) => { const R = Math.max(r * s, 1.2); if (R > 60 * W) { c.fillStyle = fill; c.fillRect(0, 0, W, H); return; } c.beginPath(); c.arc(x, Y, R, 0, TAU); c.fillStyle = fill; c.fill(); if (rim) { c.lineWidth = 2; c.strokeStyle = rim; c.stroke(); } };
+  const labels = [], label = (x, y, text, col, sub) => labels.push({ x, y, text, col, sub });
+  const xP = X(0), xQ = X(xS), RP = rP * s, RS = rS * s;
+  // glow just outside each horizon
+  for (const [x, R, col] of [[xP, RP, "rgba(241,167,94,"], [xQ, RS, "rgba(255,226,184,"]]) if (R > 2 && R < 8 * W) { const gr = c.createRadialGradient(x, Y, R, x, Y, R * 1.35); gr.addColorStop(0, col + "0.35)"); gr.addColorStop(1, col + "0)"); c.fillStyle = gr; c.beginPath(); c.arc(x, Y, R * 1.35, 0, TAU); c.fill(); }
+  disc(xP, rP, "#000", "#f1a75e");
+  disc(xQ, rS, "#000", "#ffe2b8");
+  // the secondary is a speck at the pair's scale: circle it so it can be found
+  if (RS < 3 && RP >= 2) { c.beginPath(); c.arc(xQ, Y, 9, 0, TAU); c.lineWidth = 1.2; c.strokeStyle = "rgba(255,226,184,0.75)"; c.stroke(); }
+  if (RP < 2) label(xP, Y - 18, "OJ 287, both holes", "#f1a75e", "a dot at this scale");
+  else {
+    label(xP, Y - RP - 16, "OJ 287 primary", "#f1a75e", `${fmtMass(m.m1)} Suns · horizon radius ${fmtAU(rP)}`);
+    label(xQ, Y - Math.max(RS, 2) - 16, "OJ 287 secondary", "#ffe2b8", `${fmtMass(m.m2)} Suns · horizon radius ${fmtAU(rS)}`);
+  }
+  if (CMP.bh) for (const [n, r, sub] of REF_BH) {
+    const x = r > rS * 8 ? xP : xQ;
+    if (ring(x, r, "rgba(185,162,255,0.85)", [5, 4])) { const R = r * s; if (R > 14 && R < 2 * H) label(x + R * 0.71, Y - R * 0.71, n, "#b9a2ff", sub); }
+  }
+  if (CMP.ss) {
+    for (const [n, r] of REF_SS) if (ring(xQ, r, "rgba(141,154,171,0.8)", [2, 3])) { const R = r * s; if (R > 40 && R < 2 * H) label(xQ - R * 0.71, Y + R * 0.71, n, "#8d9aab", null); }
+    const R = SUN_R * s;
+    if (R > 0.4) { c.beginPath(); c.arc(xQ, Y, Math.max(R, 0.8), 0, TAU); c.fillStyle = "#ffcf6b"; c.fill(); if (R > 3) label(xQ, Y + R + 16, "the Sun, for scale", "#ffcf6b", null); }
+  }
+  if (CMP.bary) {
+    const R1 = bLo * s, R2 = bHi * s;
+    if (R2 > 1.5 && R1 < 8 * W) {
+      c.beginPath(); c.arc(xP, Y, Math.min(R2, 60 * W), 0, TAU); c.arc(xP, Y, Math.max(R1, 0.5), TAU, 0, true); c.fillStyle = "rgba(124,242,214,0.2)"; c.fill();
+      c.lineWidth = 1; c.strokeStyle = "rgba(124,242,214,0.85)"; for (const R of [R1, R2]) if (R > 1 && R < 60 * W) { c.beginPath(); c.arc(xP, Y, R, 0, TAU); c.stroke(); }
+      if (R2 > 10) { const lx = R2 > W * 0.45 ? xP - R1 - Math.min(70, (R2 - R1) / 2) : xP - (R1 + R2) / 2; label(lx, Y, "where the barycenter can be", "#7cf2d6", `${fmtAU(bLo).replace(" AU", "")}–${fmtAU(bHi)} from the primary's center`); }
+    }
+  }
+  // when one horizon fills the whole view, say so
+  const cap = covers(xQ, RS) ? `All the black here is the secondary's horizon, ${fmtInt(rS / SUN_R)} times the Sun's radius.` : covers(xP, RP) ? `All the black here is inside the primary's horizon, ${fmtAU(rP)} in radius.` : "";
+  // labels last, nudged apart vertically
+  labels.sort((a, b) => a.y - b.y);
+  for (let i = 1; i < labels.length; i++) for (let j = 0; j < i; j++) if (Math.abs(labels[i].x - labels[j].x) < 200 && Math.abs(labels[i].y - labels[j].y) < 30) labels[i].y = labels[j].y + 30;
+  c.textAlign = "center"; c.strokeStyle = "#020307"; c.lineWidth = 4; c.lineJoin = "round";
+  for (const Lb of labels) {
+    if (Lb.x < -150 || Lb.x > W + 150 || Lb.y < 8 || Lb.y > H - 40) continue;
+    const mg = Math.min(120, W / 2 - 10), x = clamp(Lb.x, mg, W - mg);
+    c.font = "500 12px IBM Plex Sans, sans-serif"; c.fillStyle = Lb.col; c.strokeText(Lb.text, x, Lb.y); c.fillText(Lb.text, x, Lb.y);
+    if (Lb.sub) { c.font = "10.5px JetBrains Mono, monospace"; c.fillStyle = "#a9b6c4"; c.strokeText(Lb.sub, x, Lb.y + 14); c.fillText(Lb.sub, x, Lb.y + 14); }
+  }
+  c.textAlign = "left";
+  if (cap) { c.font = "12px IBM Plex Sans, sans-serif"; c.fillStyle = "#c3cfdb"; c.fillText(cap, 16, 18); }
+  // scale bar
+  const nice = [1e-4, 2e-4, 5e-4, 0.001, 0.002, 0.005, 0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000];
+  const want = 120 / s; let bar = nice[0]; for (const n of nice) if (n <= want) bar = n;
+  c.fillStyle = "#dce5ee"; c.fillRect(16, H - 18, bar * s, 2); c.font = "10.5px JetBrains Mono, monospace";
+  c.fillText(bar >= 1 ? bar + " AU" : fmtInt(bar * 149.6e6) + " km", 16, H - 30);
+  // facts
+  const ratio = m.m1 / m.m2, inside = bHi < rP;
+  $("cmpFacts").innerHTML = `Mass <b>${Math.round(ratio)} : 1</b>, width <b>${Math.round(rP / rS)} : 1</b>. The Sun outweighs Jupiter <b>1,048 : 1</b>, so this pair is about ${(1048 / ratio).toFixed(1)}× more evenly matched. ` +
+    `${inside ? "Yet the" : "The"} barycenter sits <b>${fmtAU(bLo).replace(" AU", "")}–${fmtAU(bHi)}</b> from the primary's center, ${inside ? "<b>always inside</b>" : "<b>always outside</b>"} its ${fmtAU(rP)} horizon` +
+    (inside ? `, while the Sun–Jupiter barycenter sits just above the Sun's surface (1.07 solar radii). What decides it is how close they are for their size: the secondary orbits only ${Math.round(m.peri / m.rs1)}–${Math.round(m.apo / m.rs1)} times the primary's horizon radius out, Jupiter about 1,100 times the Sun's radius out.` : `. This lighter pair orbits much farther out for its size, ${Math.round(m.peri / m.rs1)}–${fmtInt(m.apo / m.rs1)} times the primary's horizon radius.`);
+}
+$("cmpClose").addEventListener("click", closeCompare);
+$("cmpOv").addEventListener("click", e => { if (e.target === $("cmpOv")) closeCompare(); });
+$("cmpZoom").addEventListener("input", e => { CMP.z = e.target.value / 1000; drawCompare(); });
+cmpc.addEventListener("wheel", e => { e.preventDefault(); CMP.z = clamp(CMP.z - e.deltaY * 0.0005, 0, 1); syncCmpButtons(); drawCompare(); }, { passive: false });
+let cmpDrag = null;
+cmpc.addEventListener("pointerdown", e => { cmpc.setPointerCapture(e.pointerId); cmpDrag = { y: e.clientY, z: CMP.z }; });
+cmpc.addEventListener("pointermove", e => { if (!cmpDrag) return; CMP.z = clamp(cmpDrag.z + (cmpDrag.y - e.clientY) / 400, 0, 1); syncCmpButtons(); drawCompare(); });
+cmpc.addEventListener("pointerup", () => { cmpDrag = null; });
+document.querySelectorAll("#cmpModel button").forEach(b => b.addEventListener("click", () => { CMP.model = b.dataset.v; CMP.fx = null; CMP.z = cmpGeom().zPair; syncCmpButtons(); drawCompare(); }));
+document.querySelectorAll("#cmpRefs button").forEach(b => b.addEventListener("click", () => { CMP[b.dataset.r] = !CMP[b.dataset.r]; syncCmpButtons(); drawCompare(); }));
+document.querySelectorAll("#cmpJump button").forEach(b => b.addEventListener("click", () => {
+  const g = cmpGeom(), d = b.dataset.z, target = d === "sec" ? g.zSec : d === "pair" ? g.zPair : d === "bary" ? g.zBary : +d, z0 = CMP.z, cx0 = g.cx, t0 = performance.now();
+  // the barycenter view centers on the primary; the others follow the automatic framing
+  const step = now => {
+    const k = clamp((now - t0) / 900, 0, 1), e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+    CMP.z = lerp(z0, target, e); CMP.fx = d === "bary" ? lerp(cx0, 0, e) : k < 1 ? lerp(cx0, g.autoCx(CMP.z), e) : null;
+    syncCmpButtons(); drawCompare(); if (k < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}));
 
 // ================================================================ clocks
 function resetClocks() { clock.e = 0; clock.h = 0; clock.r = 0; }
@@ -1426,6 +1705,7 @@ function setToggle(k, v) {
   if (k === "ellipse") { ell.visible = v && !CU.on; ellGhost.visible = v && !CU.on; nodes.forEach(n => n.visible = v && !CU.on); }
   if (k === "rings") ringGroup.visible = v;
   if (k === "labels") labelsEl.style.display = v ? "" : "none";
+  if (k === "bary") { baryGroup.visible = v; if (!v && S.lock === "barycenter") setLock(null); }
 }
 document.querySelectorAll(".sw").forEach(b => b.addEventListener("click", () => setToggle(b.dataset.k, b.getAttribute("aria-checked") !== "true")));
 document.querySelectorAll(".minis").forEach(g => g.querySelectorAll("button").forEach(b => b.addEventListener("click", () => {
@@ -1449,9 +1729,14 @@ addEventListener("keydown", e => {
   else if (e.key === "m" || e.key === "M") { exitCloseUp(false); applyModel(S.model === "A" ? "B" : "A", true); }
   else if (e.key >= "1" && e.key <= "6") setView(["overview", "edge", "earth", "follow", "primary", "impact"][+e.key - 1]);
   else if (e.key === "i" || e.key === "I") { if (!CU.on) enterCloseUp(); }
+  else if (e.key === "Escape" && !$("cmpOv").hidden) closeCompare();
   else if (e.key === "Escape" && CU.on) exitCloseUp();
+  else if (e.key === "Escape" && S.lock) { setLock(null); markView(); }
+  else if (e.key === "f" || e.key === "F") setView("follow");
+  else if (e.key === "b" || e.key === "B") setView("bary");
+  else if (e.key === "c" || e.key === "C") { $("cmpOv").hidden ? openCompare() : closeCompare(); }
 });
-controls.addEventListener("start", () => { fly = null; CU.auto = false; if (CU.on) return; if (S.view !== "follow") S.view = "free"; document.querySelectorAll("#views .vbtn").forEach(b => b.setAttribute("aria-pressed", b.dataset.view === S.view ? "true" : "false")); });
+controls.addEventListener("start", () => { fly = null; CU.auto = false; if (CU.on) return; if (!S.lock) S.view = "free"; document.querySelectorAll("#views .vbtn").forEach(b => b.setAttribute("aria-pressed", b.dataset.view === S.view ? "true" : "false")); });
 
 // ================================================================ quality and resize
 function applyQuality() {
@@ -1471,12 +1756,14 @@ function resize() {
   const q = QUALITY[S.quality]; bloom.setSize(Math.round(w * q.bloomScale), Math.round(h * q.bloomScale));
   // centre the scene in the part of the screen the rail and the dock leave free
   const rail = w >= 900 ? 348 : 0, dockH = document.querySelector(".dock").offsetHeight, topH = w >= 900 ? 60 : 110;
+  document.documentElement.style.setProperty("--dock-h", dockH + "px");
   camera.setViewOffset(w, h, rail / 2, (dockH - topH) / 2, w, h);
-  trailMat.resolution.set(w, h); trailGhost.material.resolution.set(w, h);
+  trailMat.resolution.set(w, h); trailGhost.material.resolution.set(w, h); bpMat.resolution.set(w, h); bpUnder.resolution.set(w, h);
   starMat.uniforms.uPx.value = renderer.getPixelRatio();
   lcResize();
   document.documentElement.style.setProperty("--dock-h", document.querySelector(".dock").offsetHeight + "px");
   if (CU.on) cuResize();
+  if (!$("cmpOv").hidden) { cmpResize(); drawCompare(); }
 }
 addEventListener("resize", resize);
 
@@ -1524,21 +1811,22 @@ function frame(now) {
   const o = orbitAt(M, S.t);
   posOf(o.theta, o.r, secPos);
   const v = Math.sqrt(Math.max(M.rgT * (2 / o.r - 1 / o.a), 0));
+  updateBary();
   secondary.position.copy(secPos); secGlow.position.copy(secPos); secRing.position.copy(secPos);
   // camera
   if (fly) {
     const k = clamp((now - fly.t0) / fly.dur, 0, 1), e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
-    if (S.follow) fly.tt.copy(secPos), fly.tp.copy(secPos).add(camRel.set(0.7, 0.45, 0.9).normalize().multiplyScalar(M.peri / 1000 * 0.9));
+    if (S.lock) { lockTarget(S.lock, lockPos); fly.tt.copy(lockPos); fly.tp.copy(lockPos).add(fly.rel); }
     controls.target.lerpVectors(fly.ft, fly.tt, e);
     // interpolate the distance logarithmically so big zooms feel even
     const d0 = fly.fp.distanceTo(fly.ft), d1 = fly.tp.distanceTo(fly.tt), dir0 = fly.fp.clone().sub(fly.ft).normalize(), dir1 = fly.tp.clone().sub(fly.tt).normalize();
     const d = Math.exp(lerp(Math.log(d0), Math.log(d1), e)), dir = dir0.lerp(dir1, e).normalize();
     camera.position.copy(controls.target).addScaledVector(dir, d);
     if (k >= 1) fly = null;
-  } else if (S.follow) {
-    tmpV.copy(secPos).sub(lastSec); controls.target.add(tmpV); camera.position.add(tmpV);
+  } else if (S.lock) {
+    lockTarget(S.lock, lockPos); tmpV.copy(lockPos).sub(lastLock); controls.target.add(tmpV); camera.position.add(tmpV);
   }
-  lastSec.copy(secPos);
+  if (S.lock) lockTarget(S.lock, lastLock);
   controls.update();
   // scene updates
   if (S.trail && !CU.on) updateTrail();
@@ -1550,16 +1838,23 @@ function frame(now) {
   diskMat.uniforms.uDT.value = diskT; diskMat.uniforms.uCam.value.copy(camera.position);
   jetU("uCam", camera.position); jetU("uTime", now / 1000);
     // eye-like adaptation: brighten when looking at cooler, fainter gas (partial, so the hot inner disk still reads as hotter)
-  const rT = Math.max(Math.hypot(controls.target.x, controls.target.z) * 1000, M.peri * 0.9);
-  const want = S.autoExpo ? clamp(Math.pow(M.Tref / Math.max(Tdisk(M, rT), 300), 2.4), 1, 60) : 1;
+  // (looking at the primary up close, the hot inner disk is in view, so expose for gas at about the camera's distance)
+  const rT = S.lock === "primary" || S.lock === "barycenter" ? Math.max(camera.position.length() * 600, M.rin * 3) : Math.max(Math.hypot(controls.target.x, controls.target.z) * 1000, M.peri * 0.9);
+  // cooler gas: partial brightening (so the hot inner disk still reads as hotter). Hotter gas than the reference, which only
+  // happens up close to the primary: dim to match the glow law, or the inner disk of the light scenario (up to ~27x hotter) burns out
+  const Tv = Math.max(Tdisk(M, rT), 300);
+  const want = !S.autoExpo ? 1 : Tv <= M.Tref ? clamp(Math.pow(M.Tref / Tv, 2.4), 1, 60) : clamp(3 * Math.pow(M.Tref / Tv, S.boost === "real" ? 4 : 2), 1e-6, 1);
   autoE = Math.exp(lerp(Math.log(autoE), Math.log(want), 1 - Math.exp(-dtw * 2.5)));
   outPass.uniforms.uExpo.value = S.exposure * autoE;
   glowMat.uniforms.uDim.value = Math.pow(autoE, -0.75);
   // the secondary marker: constant screen size, fades when you're close enough to see the hole itself
   const camD = camera.position.distanceTo(secPos), ppu = pxPerUnitAt(camD);
   const holePx = M.rs2 / 1000 * ppu;
-  secGlow.material.opacity = CU.on ? 0 : clamp(1.2 - holePx / 30, 0.15, 1);
+  secGlow.material.opacity = CU.on ? 0 : holePx < 30 ? clamp(1.2 - holePx / 30, 0.15, 1) : 0.15 * clamp((70 - holePx) / 40, 0, 1);
   secRing.material.opacity = CU.on ? 0 : clamp(1 - holePx / 12, 0, 0.9);
+  // lines drawn through everything (the trail under the disk, the barycenter lever) would cross the black hole up close: fade them
+  const nearSec = clamp((holePx - 8) / 30, 0, 1);
+  trailGhost.material.opacity = 0.28 * (1 - nearSec); ellGhost.material.opacity = 0.14 * (1 - nearSec); lever.material.opacity = 0.22 * (1 - nearSec);
   // size rings face the camera
   if (S.rings) {
     ringGroup.quaternion.copy(camera.quaternion);
@@ -1569,13 +1864,19 @@ function frame(now) {
   // labels
   if (S.labels) {
     placeLabel(L1, tmpV.set(0, M.rp1 / 1000 * 1.1, 0), !S.rings && !CU.on);
-    placeLabel(L2, secPos, true, true);
+    // up close, park the secondary's label on its rim instead of in the middle of the black disc
+    if (holePx > 24) placeLabel(L2, tmpV.set(0, 1, 0).applyQuaternion(camera.quaternion).multiplyScalar(M.rs2 / 1000 * 1.12).add(secPos), true, true);
+    else placeLabel(L2, secPos, true, true);
     placeLabel(LE, tmpV.set(0, M.apo / 1000 * 1.35, 0), S.jet && !CU.on);
-  }
+    // barycenter labels only once the two points are far enough apart on screen to tell apart
+    const sep = baryPos.length() * pxPerUnitAt(camera.position.distanceTo(baryPos));
+    placeLabel(LB, baryPos, S.bary && sep > 26, true);
+    placeLabel(LPc, tmpW.set(0, 0, 0).clone(), S.bary && sep > 26, true);
+  } else { LB.style.display = LPc.style.display = "none"; }
   composer.render();
   if (!booted) { booted = true; $("boot").classList.add("done"); }
   // HUD at ~12 Hz
-  hudT += dtw; if (hudT > 0.08) { hudT = 0; updateHUD(o, v); if (CU.on) updateCUCard(); }
+  hudT += dtw; if (hudT > 0.08) { hudT = 0; updateHUD(o, v); if (CU.on) updateCUCard(); if (S.lock) updateLockChip(); }
   drawLC();
   if (CU.on) drawCU();
   fpsAcc += dtw; fpsN++; if (fpsAcc > 0.5) { fpsShow = fpsN / fpsAcc; fpsAcc = 0; fpsN = 0; $("stats").textContent = Math.round(fpsShow) + " fps · " + S.quality; }
@@ -1585,12 +1886,13 @@ function frame(now) {
 applyQuality();
 applyModel("A", false);
 updateTrail();
-camera.position.set(0.62, 0.48, 0.95).normalize().multiplyScalar(M.apo / 1000 * 2.3);
+camera.position.set(0.62, 0.48, 0.95).normalize().multiplyScalar(M.apo / 1000 * 2.3 * clamp(1.05 / camera.aspect, 1, 2.1));
 controls.target.set(0, 0, 0);
 setView("overview");
 syncWin();
 bootMsg("Starting…");
 requestAnimationFrame(t => { last = t; frame(t); });
-window.__oj = { S, MODELS, CU, jumpTo, setView, applyModel, setToggle, enterCloseUp, exitCloseUp, cuDelta, bubbleState };
+window.__oj = { S, MODELS, CU, CMP, jumpTo, setView, applyModel, setToggle, enterCloseUp, exitCloseUp, cuDelta, bubbleState, setLock, openCompare, drawCompare,
+  screenOf: k => { const v = lockTarget(k, new THREE.Vector3()).project(camera); return [(v.x * 0.5 + 0.5) * innerWidth, (-v.y * 0.5 + 0.5) * innerHeight]; } };
 }
 </script>
