@@ -1395,7 +1395,7 @@ $("lockOff").addEventListener("click", () => { setLock(null); markView(); });
 $("lockClose").addEventListener("click", () => S.lock && closeInOn(S.lock));
 
 // click a black hole to lock on; double-click to lock and close in
-let downAt = null;
+let downAt = null, lastTap = null;
 canvas.addEventListener("pointerdown", e => { downAt = { x: e.clientX, y: e.clientY, t: performance.now() }; });
 function pickBody(cx, cy) {
   let best = null, bd = 1e9;
@@ -1414,6 +1414,9 @@ canvas.addEventListener("pointerup", e => {
   if (!downAt || Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) > 6 || performance.now() - downAt.t > 450) return;
   if (CU.on) return;
   const k = pickBody(e.clientX, e.clientY);
+  // touch screens: a second tap on the same body within 350 ms closes in (same as double-click)
+  if (e.pointerType === "touch" && k && lastTap && lastTap.k === k && performance.now() - lastTap.t < 350 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 40) { lastTap = null; setLock(k, true); markView(); return; }
+  lastTap = { k, t: performance.now(), x: e.clientX, y: e.clientY };
   if (k && k !== S.lock) { setLock(k); markView(); const t = lockTarget(k, new THREE.Vector3()); flyTo(t, camera.position.clone().sub(t).setLength(Math.max(camera.position.distanceTo(t), controls.minDistance * 1.05)).add(t), 0.8); }
 });
 canvas.addEventListener("dblclick", e => { if (CU.on) return; const k = pickBody(e.clientX, e.clientY); if (k) { setLock(k, true); markView(); } });
@@ -1494,7 +1497,7 @@ function cmpGeom() {
   const zPair = zOf(0.34 * cmH / rP), zSec = zOf(0.3 * cmH / rS), zBary = zOf(0.42 * cmH / bHi), mid = (xS + rS - rP) / 2;
   const autoCx = z => z < zPair ? lerp(0, mid, smooth(zPair - 0.12, zPair, z)) : lerp(mid, xS, smooth(zPair, zPair + 0.55 * (zSec - zPair), z));
   const cx = CMP.fx == null ? autoCx(CMP.z) : CMP.fx;
-  return { m, rP, rS, xS, q, bLo, bHi, s, cx, autoCx, zPair, zSec, zBary };
+  return { m, rP, rS, xS, q, bLo, bHi, s, L, cx, autoCx, zPair, zSec, zBary };
 }
 function drawCompare() {
   if (!cmW) return;
@@ -1565,9 +1568,21 @@ $("cmpOv").addEventListener("click", e => { if (e.target === $("cmpOv")) closeCo
 $("cmpZoom").addEventListener("input", e => { CMP.z = e.target.value / 1000; drawCompare(); });
 cmpc.addEventListener("wheel", e => { e.preventDefault(); CMP.z = clamp(CMP.z - e.deltaY * 0.0005, 0, 1); syncCmpButtons(); drawCompare(); }, { passive: false });
 let cmpDrag = null;
-cmpc.addEventListener("pointerdown", e => { cmpc.setPointerCapture(e.pointerId); cmpDrag = { y: e.clientY, z: CMP.z }; });
-cmpc.addEventListener("pointermove", e => { if (!cmpDrag) return; CMP.z = clamp(cmpDrag.z + (cmpDrag.y - e.clientY) / 400, 0, 1); syncCmpButtons(); drawCompare(); });
-cmpc.addEventListener("pointerup", () => { cmpDrag = null; });
+// one finger or the mouse: drag up to zoom in; two fingers: pinch
+const cmpPtr = new Map();
+const cmpPinchD = () => { const [a, b] = [...cmpPtr.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
+cmpc.addEventListener("pointerdown", e => {
+  try { cmpc.setPointerCapture(e.pointerId); } catch (_) {} cmpPtr.set(e.pointerId, { x: e.clientX, y: e.clientY }); CMP.fx = null;
+  cmpDrag = cmpPtr.size === 2 ? { pinch: cmpPinchD(), z: CMP.z } : { y: e.clientY, z: CMP.z };
+});
+cmpc.addEventListener("pointermove", e => {
+  if (!cmpPtr.has(e.pointerId) || !cmpDrag) return; cmpPtr.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (cmpDrag.pinch && cmpPtr.size === 2) CMP.z = clamp(cmpDrag.z + Math.log(cmpPinchD() / cmpDrag.pinch) / cmpGeom().L, 0, 1);
+  else if (!cmpDrag.pinch) CMP.z = clamp(cmpDrag.z + (cmpDrag.y - e.clientY) / 400, 0, 1);
+  syncCmpButtons(); drawCompare();
+});
+const cmpUp = e => { cmpPtr.delete(e.pointerId); cmpDrag = cmpPtr.size === 1 ? { y: [...cmpPtr.values()][0].y, z: CMP.z } : null; };
+cmpc.addEventListener("pointerup", cmpUp); cmpc.addEventListener("pointercancel", cmpUp);
 document.querySelectorAll("#cmpModel button").forEach(b => b.addEventListener("click", () => { CMP.model = b.dataset.v; CMP.fx = null; CMP.z = cmpGeom().zPair; syncCmpButtons(); drawCompare(); }));
 document.querySelectorAll("#cmpRefs button").forEach(b => b.addEventListener("click", () => { CMP[b.dataset.r] = !CMP[b.dataset.r]; syncCmpButtons(); drawCompare(); }));
 document.querySelectorAll("#cmpJump button").forEach(b => b.addEventListener("click", () => {
