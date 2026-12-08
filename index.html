@@ -1852,6 +1852,23 @@ function flyTick(dtw, now) {
   if (k >= 1) { if (FLY.i + 1 < FLY.shots.length) flyShot(FLY.i + 1); else stopFlyby(true); }
 }
 // recording: the WebGL frame plus the captions, drawn onto a 2D canvas that MediaRecorder captures
+// Saving a file: inside claude.ai the page asks the viewer through the downloads capability; opened as a plain file it
+// uses an ordinary download link.
+let downloadsApi = null;
+if (window.claude && window.claude.use) window.claude.use("downloads").then(d => { downloadsApi = d; }).catch(() => {});
+function saveFile(name, blob) {
+  if (downloadsApi) {
+    downloadsApi.save({ filename: name, data: blob }).catch(e => {
+      const c = e && e.code;
+      if (c !== "declined") { $("flyRec").textContent = c === "rate_limited" ? "Busy, try again" : "Couldn't save the video here"; setTimeout(() => { $("flyRec").textContent = "● Record"; }, 4000); }
+    });
+    return;
+  }
+  if (window.claude) { $("flyRec").textContent = "Saving isn't available in this view"; setTimeout(() => { $("flyRec").textContent = "● Record"; }, 4000); return; }
+  const url = URL.createObjectURL(blob), a = document.createElement("a");
+  a.href = url; a.download = name; document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 4000);
+}
 function startRec() {
   if (!window.MediaRecorder) { $("flyRec").textContent = "Recording not supported here"; return; }
   const W = Math.min(canvas.width, 1920), H = Math.round(W * canvas.height / canvas.width);
@@ -1863,10 +1880,9 @@ function startRec() {
   FLY.rec.ondataavailable = e => { if (e.data && e.data.size) FLY.chunks.push(e.data); };
   FLY.rec.onstop = () => {
     const mt = FLY.rec.mimeType || type || "video/webm", ext = mt.includes("mp4") ? "mp4" : "webm";
-    const url = URL.createObjectURL(new Blob(FLY.chunks, { type: mt })), a = document.createElement("a");
-    a.href = url; a.download = `OJ 287 flyby ${M.key === "A" ? "18 billion" : "100 million"}.${ext}`; document.body.appendChild(a); a.click();
-    setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 4000);
+    const blob = new Blob(FLY.chunks, { type: mt }), name = `OJ 287 flyby ${M.key === "A" ? "18 billion" : "100 million"}.${ext}`;
     $("flyRec").setAttribute("aria-pressed", "false"); $("flyRec").textContent = "● Record"; FLY.rec = null;
+    saveFile(name, blob);
   };
   FLY.rec.start(500);
   $("flyRec").setAttribute("aria-pressed", "true"); $("flyRec").textContent = "■ Recording";
