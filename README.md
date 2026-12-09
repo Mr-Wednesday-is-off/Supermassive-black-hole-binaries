@@ -43,6 +43,7 @@ dev/lab.src.html                the source (HTML, CSS and JavaScript in one file
 dev/disk_plasma_2048x1024.webp  Blender plasma texture: density | emission
 dev/build.py                    python3 dev/build.py  ->  index.html
 dev/fit/                        the orbit fits behind the model numbers
+dev/NOTES.md                    build notes: the physics, the numbers, how each phase works
 ```
 
 Edit `dev/lab.src.html`, then run `python3 dev/build.py`.
